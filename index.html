@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="书影音架">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f1e7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171512">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="https://images.weserv.nl/?url=wanfanghou.github.io/shelf-inbox/icon-v2.svg%3Fv%3D2&output=png&w=180&h=180">
+<link rel="icon" type="image/svg+xml" href="icon-v2.svg">
+<title>书影音架</title>
+<style>
+/* shelf-inbox · paper & vermillion edition */
+:root{
+  --paper:#f6f1e7;--paper2:#efe7d8;--card:#fffdf7;--card2:#fdf9ef;
+  --ink:#2b2620;--ink2:#5c554a;--muted:#9a9181;--line:#e6dcc8;--line2:#efe6d2;
+  --accent:#b03a2e;--accent-deep:#93301f;--accent-soft:#f6e7e1;--accent-glow:rgba(176,58,46,.14);
+  --gold:#c49a3f;
+  --shadow:0 1px 2px rgba(84,66,40,.05),0 8px 28px -12px rgba(84,66,40,.18);
+  --shadow-hero:0 2px 4px rgba(84,66,40,.06),0 24px 48px -20px rgba(120,72,40,.35);
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,"SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#171512;--paper2:#1d1a16;--card:#211e1a;--card2:#26221d;
+    --ink:#ece4d4;--ink2:#b8ae9c;--muted:#7e7666;--line:#35302a;--line2:#2c2822;
+    --accent:#d96a55;--accent-deep:#e07a63;--accent-soft:#38241f;--accent-glow:rgba(217,106,85,.16);
+    --gold:#d9b45f;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.55);
+    --shadow-hero:0 2px 4px rgba(0,0,0,.35),0 26px 52px -22px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);color:var(--ink);min-height:100vh;
+  background:
+    radial-gradient(1100px 520px at 85% -8%,var(--accent-glow),transparent 60%),
+    radial-gradient(900px 600px at -10% 12%,rgba(196,154,92,.10),transparent 55%),
+    linear-gradient(180deg,var(--paper),var(--paper2));
+  padding:max(28px,env(safe-area-inset-top)) 18px calc(72px + env(safe-area-inset-bottom));
+}
+.wrap{max-width:860px;margin:0 auto}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+header{display:flex;align-items:flex-end;gap:14px;margin:6px 2px 22px;animation:rise .5s ease both}
+.seal{
+  flex:none;width:46px;height:46px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#c24534,var(--accent-deep));color:#fdf3e7;
+  font-family:var(--serif);font-size:24px;font-weight:700;line-height:1;
+  box-shadow:0 6px 16px -6px rgba(147,48,31,.65),inset 0 1px 0 rgba(255,255,255,.25);
+  transform:rotate(-3deg);
+}
+h1{font-family:var(--serif);font-size:27px;font-weight:700;letter-spacing:.14em;line-height:1.15}
+.sub{color:var(--muted);font-size:13px;margin-top:5px;letter-spacing:.04em}
+.card{
+  background:linear-gradient(180deg,var(--card),var(--card2));
+  border:1px solid var(--line);border-radius:18px;padding:20px;
+  margin-bottom:18px;box-shadow:var(--shadow);animation:rise .55s ease both;
+}
+h2{font-family:var(--serif);font-size:17px;letter-spacing:.14em;margin-bottom:14px;display:flex;align-items:baseline;gap:8px}
+h2 .count{color:var(--muted);font-weight:400;font-size:13px;letter-spacing:.05em;font-family:var(--sans)}
+textarea,input[type=text],input[type=password],input[type=search],input[type=number],input[type=date],select{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  font-size:16px;font-family:inherit;color:var(--ink);background:transparent;
+  transition:border-color .18s,box-shadow .18s,background .18s;outline:none;
+}
+textarea{min-height:76px;resize:vertical;line-height:1.65}
+textarea::placeholder,input::placeholder{color:var(--muted)}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);background:var(--card)}
+.row{display:flex;gap:10px;margin-top:12px;align-items:stretch}
+.row>*{min-width:0}
+.row input{flex:1}
+button{border:none;border-radius:12px;padding:11px 18px;font-size:15px;cursor:pointer;font-family:inherit;transition:transform .12s,box-shadow .18s,background .18s,opacity .18s;color:var(--ink)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+.btn-primary{
+  background:linear-gradient(145deg,#c24534,var(--accent-deep));color:#fdf3e7;font-weight:600;letter-spacing:.12em;
+  box-shadow:0 8px 20px -8px rgba(147,48,31,.7),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.btn-ghost{background:var(--accent-soft);color:var(--accent);font-weight:600;letter-spacing:.06em}
+.btn-plain{background:transparent;color:var(--muted);padding:6px 10px;font-size:13px;border-radius:8px}
+.btn-plain:hover{color:var(--accent);background:var(--accent-soft)}
+#status{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
+#status.err{color:var(--accent)}
+.hidden{display:none!important}
+/* chips & tabs */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  padding:7px 15px;border-radius:999px;border:1px solid var(--line);
+  background:transparent;color:var(--ink2);font-size:14px;letter-spacing:.05em;
+}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fdf3e7;font-weight:600}
+.tabs{display:flex;gap:6px;background:var(--paper2);border:1px solid var(--line2);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;padding:9px 6px;border-radius:9px;background:transparent;color:var(--ink2);font-size:14.5px;letter-spacing:.05em}
+.tabs button.on{background:var(--card);color:var(--accent);font-weight:700;box-shadow:var(--shadow)}
+/* stats */
+#stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;animation:rise .55s ease both}
+.stat{flex:1;min-width:96px;background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat b{display:block;font-family:var(--serif);font-size:25px;line-height:1.1}
+.stat span{font-size:12.5px;color:var(--muted);letter-spacing:.06em}
+#randomBtn{flex:1;min-width:130px;border-radius:16px;font-size:16px}
+/* poster wall */
+#wall{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}
+@media (min-width:640px){#wall{grid-template-columns:repeat(4,1fr);gap:20px 16px}}
+@media (min-width:900px){#wall{grid-template-columns:repeat(5,1fr)}}
+.poster-card{cursor:pointer;animation:rise .45s ease both}
+.poster{
+  position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;
+  background:var(--paper2);border:1px solid var(--line);
+  box-shadow:0 10px 24px -12px rgba(60,44,24,.45);
+  transition:transform .2s,box-shadow .2s;
+}
+.poster-card:hover .poster{transform:translateY(-3px);box-shadow:0 16px 32px -14px rgba(60,44,24,.55)}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .badge{
+  position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:999px;
+  background:rgba(43,38,32,.78);color:#fdf3e7;font-size:11.5px;letter-spacing:.08em;backdrop-filter:blur(3px);
+}
+.poster .badge.want{background:rgba(176,58,46,.9)}
+.poster .badge.doing{background:rgba(196,154,63,.92)}
+.poster .badge.done{background:rgba(74,104,72,.9)}
+/* typographic fallback cover (demo style) */
+.typo{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px;color:#fdf3e7}
+.typo .t-type{font-size:11px;letter-spacing:.4em;opacity:.85}
+.typo .t-title{font-family:var(--serif);font-size:21px;font-weight:700;line-height:1.4;letter-spacing:.06em;word-break:break-word}
+.typo .t-creator{font-size:12px;opacity:.85;letter-spacing:.05em}
+.typo.c0{background:linear-gradient(160deg,#8c3b2e,#5e2a22)}
+.typo.c1{background:linear-gradient(160deg,#3d4a3a,#26302a)}
+.typo.c2{background:linear-gradient(160deg,#31435c,#1f2c40)}
+.typo.c3{background:linear-gradient(160deg,#6b5433,#46371f)}
+.typo.c4{background:linear-gradient(160deg,#4a3550,#2f2236)}
+.typo.c5{background:linear-gradient(160deg,#71553a,#4a3823)}
+.p-title{font-family:var(--serif);font-size:15px;font-weight:700;line-height:1.4;margin-top:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p-meta{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-stars{color:var(--gold);font-size:13px;letter-spacing:2px;margin-top:2px;min-height:17px}
+.p-stars .off{color:var(--line)}
+/* search results */
+#results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:16px}
+@media (min-width:640px){#results{grid-template-columns:repeat(4,1fr)}}
+.result{cursor:pointer;text-align:left;background:none;padding:0;border-radius:10px}
+.result .poster{box-shadow:0 8px 20px -12px rgba(60,44,24,.4)}
+.result .src{font-size:11px;color:var(--accent);letter-spacing:.05em;margin-top:2px}
+.result .on-shelf{position:absolute;inset:0;background:rgba(43,38,32,.55);color:#fdf3e7;display:grid;place-items:center;font-size:14px;letter-spacing:.2em;font-family:var(--serif)}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:10px}
+.hint a{color:var(--accent)}
+/* filter bar */
+.filterbar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.filterbar .row{margin-top:0}
+#sortSel{flex:none;width:auto;font-size:14px;padding:10px 12px;border-radius:999px}
+/* modal */
+.modal-back{
+  position:fixed;inset:0;z-index:60;background:rgba(28,22,16,.55);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+}
+@media (min-width:640px){.modal-back{align-items:center;padding:24px}}
+.modal{
+  background:linear-gradient(180deg,var(--card),var(--card2));width:100%;max-width:640px;
+  max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:22px;
+  box-shadow:var(--shadow-hero);animation:pop .25s ease both;
+}
+@media (min-width:640px){.modal{border-radius:22px}}
+.modal-head{display:flex;gap:18px}
+.modal-poster{flex:none;width:118px}
+.modal-poster .poster{border-radius:10px}
+.modal-info{flex:1;min-width:0}
+.modal-info h3{font-family:var(--serif);font-size:22px;line-height:1.35;letter-spacing:.04em}
+.modal-info .orig{color:var(--muted);font-size:13px;margin-top:3px}
+.modal-info .meta-line{color:var(--ink2);font-size:13.5px;margin-top:8px;line-height:1.7}
+.modal-info .summary{color:var(--ink2);font-size:13.5px;line-height:1.75;margin-top:10px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.modal-info a{color:var(--accent);font-size:13px}
+.field-label{font-size:12.5px;color:var(--muted);letter-spacing:.18em;margin:18px 0 8px}
+.seg{display:flex;gap:6px;background:var(--paper2);border:1px solid var(--line2);border-radius:12px;padding:4px}
+.seg button{flex:1;padding:9px 4px;border-radius:9px;background:transparent;color:var(--ink2);font-size:14.5px}
+.seg button.on{background:var(--accent);color:#fdf3e7;font-weight:700}
+.stars{display:flex;gap:2px}
+.stars button{background:none;padding:2px 3px;font-size:30px;line-height:1;color:var(--line)}
+.stars button.on{color:var(--gold)}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:18px;padding:0}
+.stepper b{font-family:var(--serif);font-size:19px;min-width:34px;text-align:center}
+.stepper span{font-size:13px;color:var(--muted)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.two-col{grid-template-columns:1fr}}
+.modal-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.modal-actions .btn-primary{flex:1}
+#setup p{font-size:14px;line-height:1.8;color:var(--ink2);margin-bottom:12px}
+#setup a{color:var(--accent)}
+#setupStatus{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
+.empty{color:var(--muted);font-size:14.5px;text-align:center;padding:44px 10px;font-family:var(--serif);letter-spacing:.06em;line-height:2}
+.empty .big{font-size:34px;display:block;margin-bottom:6px}
+footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;margin-top:34px;line-height:2}
+#updateBanner{
+  position:fixed;left:50%;transform:translateX(-50%);z-index:70;
+  bottom:calc(18px + env(safe-area-inset-bottom));
+  background:var(--ink);color:var(--paper);border-radius:999px;
+  padding:11px 20px;font-size:14px;font-weight:600;letter-spacing:.04em;
+  box-shadow:0 12px 32px -10px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap;
+  animation:rise .4s ease both;
+}
+#dropOverlay{
+  position:fixed;inset:0;z-index:80;display:none;place-items:center;
+  background:rgba(246,241,231,.88);backdrop-filter:blur(3px);
+}
+#dropOverlay.open{display:grid}
+#dropOverlay .drop-box{
+  border:2.5px dashed var(--accent);border-radius:24px;padding:52px 64px;
+  font-family:var(--serif);font-size:21px;letter-spacing:.24em;color:var(--accent);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="seal">架</div>
+  <div>
+    <h1>书影音架</h1>
+    <div class="sub">想看的、看过的，都摆在自己的架子上 · 数据在私有仓库 shelf-data</div>
+  </div>
+</header>
+
+<div class="card hidden" id="setup">
+  <h2>第一次使用：连接你的数据仓库</h2>
+  <p>需要一个 GitHub 访问令牌（fine-grained token），只授权 <b>shelf-data</b> 这一个仓库的 Contents 读写。令牌只存在这台设备的浏览器里，不会上传到任何地方。已经有给其他工具用的令牌的话，编辑它把 <b>shelf-data</b> 勾上即可，一个令牌可以共用。</p>
+  <p>生成方法：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token。Repository access 选 <b>Only select repositories → shelf-data</b>；Permissions 里 <b>Contents 选 Read and write</b>，其余不动；过期时间选长一点（比如 1 年）。</p>
+  <input type="password" id="tokenInput" placeholder="粘贴令牌（github_pat_ 开头）" autocomplete="off">
+  <div class="row"><button class="btn-primary" id="connectBtn">连接</button></div>
+  <div id="setupStatus"></div>
+</div>
+
+<div id="app" class="hidden">
+  <div id="stats"></div>
+
+  <div class="card">
+    <div class="tabs" id="addTabs">
+      <button data-tab="search" class="on">搜索添加</button>
+      <button data-tab="link">粘贴链接</button>
+      <button data-tab="manual">手动添加</button>
+    </div>
+
+    <div id="tab-search">
+      <div class="chips" id="searchTypeChips" style="margin-bottom:12px">
+        <button class="chip on" data-stype="all">全部</button>
+        <button class="chip" data-stype="book">书</button>
+        <button class="chip" data-stype="movie">电影</button>
+        <button class="chip" data-stype="tv">电视剧</button>
+      </div>
+      <div class="row" style="margin-top:0">
+        <input type="search" id="searchQuery" placeholder="搜书名、片名、剧名，如：活着 / 霸王别姬 / 漫长的季节">
+        <button class="btn-primary" id="searchBtn">搜索</button>
+      </div>
+      <div id="results"></div>
+      <div class="hint" id="searchHint">海报与资料来自公开数据库：电视剧 TVMaze、电影 iTunes 与维基百科、书 Open Library 与 iTunes。点任意结果即可上架；中文冷门作品可能搜不到，改用「粘贴链接」贴豆瓣页，或手动添加并上传海报。</div>
+    </div>
+
+    <div id="tab-link" class="hidden">
+      <div class="row" style="margin-top:0">
+        <input type="text" id="linkInput" placeholder="粘贴豆瓣条目链接，或其他书/影/剧页面链接">
+        <button class="btn-primary" id="linkBtn">解析</button>
+      </div>
+      <div class="hint">会抓取标题与海报（og:image）填进手动表单，确认无误后点「上架」。豆瓣等站点偶尔拦截抓取，失败时手动填标题、海报链接即可。</div>
+    </div>
+
+    <div id="tab-manual" class="hidden">
+      <div class="two-col">
+        <div>
+          <div class="poster" id="manualPoster" style="max-width:150px"></div>
+          <div class="row">
+            <button class="btn-ghost" id="posterUploadBtn" style="flex:1">上传海报</button>
+          </div>
+          <input type="file" id="posterFile" accept="image/*" class="hidden">
+          <div class="hint">可拖拽图片到页面、复制图片后粘贴，或粘贴海报图片链接。没有海报时用排版式封面。</div>
+        </div>
+        <div>
+          <input type="text" id="mTitle" placeholder="标题（必填）">
+          <div class="row">
+            <select id="mType" style="flex:1">
+              <option value="movie">电影</option>
+              <option value="tv">电视剧</option>
+              <option value="book">书</option>
+            </select>
+            <input type="number" id="mYear" placeholder="年份" style="flex:1">
+          </div>
+          <div class="row"><input type="text" id="mCreator" placeholder="作者 / 导演（可选）"></div>
+          <div class="row"><input type="text" id="mPosterUrl" placeholder="海报图片链接（可选）"></div>
+          <div class="row"><input type="text" id="mSourceUrl" placeholder="来源链接，如豆瓣条目（可选）"></div>
+          <div class="row"><textarea id="mSummary" placeholder="简介（可选）" style="min-height:56px"></textarea></div>
+          <div class="field-label">状态</div>
+          <div class="seg" id="mStatusSeg"></div>
+          <div class="row"><button class="btn-primary" id="manualAddBtn" style="flex:1">上架</button></div>
+        </div>
+      </div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>我的架子 <span class="count" id="count"></span></h2>
+    <div class="filterbar">
+      <div class="chips" id="typeChips">
+        <button class="chip on" data-type="all">全部</button>
+        <button class="chip" data-type="book">书</button>
+        <button class="chip" data-type="movie">电影</button>
+        <button class="chip" data-type="tv">电视剧</button>
+      </div>
+      <div class="chips" id="statusChips">
+        <button class="chip on" data-status="all">全部状态</button>
+        <button class="chip" data-status="want">想看 · 想读</button>
+        <button class="chip" data-status="doing">在看 · 在读</button>
+        <button class="chip" data-status="done">看过 · 读过</button>
+      </div>
+      <div class="row">
+        <input type="search" id="filterQuery" placeholder="在架子上搜索标题、作者、导演、短评…">
+        <select id="sortSel">
+          <option value="added">最近添加</option>
+          <option value="rating">评分最高</option>
+          <option value="year">年份最新</option>
+          <option value="title">标题</option>
+        </select>
+      </div>
+    </div>
+    <div id="wall"></div>
+    <div class="row" style="margin-top:20px;flex-wrap:wrap">
+      <button class="btn-ghost" id="exportMdBtn">导出 Markdown</button>
+      <button class="btn-ghost" id="exportJsonBtn">导出 JSON</button>
+      <button class="btn-plain" id="disconnectBtn">断开连接（清除本机令牌）</button>
+    </div>
+  </div>
+</div>
+<footer>书 影 音 架<br>海报来源：TVMaze · iTunes · Open Library · 维基百科</footer>
+</div>
+
+<div id="modalBack" class="modal-back hidden"></div>
+<div id="updateBanner" class="hidden" role="button">有新版本，点此刷新</div>
+<div id="dropOverlay"><div class="drop-box">松手，设为海报</div></div>
+<script>
+// 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
+const BUILD_VERSION="20261214.1900";
+let updateBannerShown=false;
+async function checkForUpdate(){
+  if(updateBannerShown)return;
+  try{
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(d.version&&d.version!==BUILD_VERSION){
+      updateBannerShown=true;
+      const b=document.getElementById("updateBanner");
+      b.classList.remove("hidden");
+      b.onclick=()=>location.replace(location.pathname+"?v="+encodeURIComponent(d.version));
+    }
+  }catch(e){}
+}
+checkForUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkForUpdate();});
+window.addEventListener("pageshow",checkForUpdate);
+
+const OWNER="wanfanghou",REPO="shelf-data",PATH="items.json";
+let token=localStorage.getItem("shelf_token")||"";
+let items=[],sha=null;
+const blobCache={}; // poster_file path -> objectURL
+const $=id=>document.getElementById(id);
+const esc=s=>(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function setStatus(msg,err){const el=$("status");el.textContent=msg||"";el.className=err?"err":"";}
+function b64encodeBytes(bytes){let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin);}
+function b64encode(str){return b64encodeBytes(new TextEncoder().encode(str));}
+function b64decode(b64){const bin=atob(b64.replace(/\n/g,""));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
+async function gh(method,path,body){
+  const url=`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`+(method==="GET"?"?t="+Date.now():"");
+  const r=await fetch(url,{method,cache:"no-store",
+    headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github+json","Content-Type":"application/json"},
+    body:body?JSON.stringify(body):undefined});
+  if(!r.ok){const e=new Error("GitHub 返回 "+r.status+(r.status===401?"（令牌无效或过期）":r.status===404?"（仓库或文件不存在，检查令牌是否授权 shelf-data）":""));e.status=r.status;throw e;}
+  return r.json();
+}
+async function fetchFresh(){
+  const d=await gh("GET",PATH);
+  let list=JSON.parse(b64decode(d.content));
+  if(!Array.isArray(list))list=[];
+  return{sha:d.sha,list};
+}
+async function load(){const f=await fetchFresh();sha=f.sha;items=f.list;}
+let writeQueue=Promise.resolve();
+function persist(msg,mutator){
+  const run=()=>writeWithRetry(msg,mutator);
+  const p=writeQueue.then(run,run);
+  writeQueue=p.catch(()=>{});
+  return p;
+}
+// 写入前重新拉取最新文件，按条目 id 合并变更再写；409 自动重试
+async function writeWithRetry(msg,mutator){
+  let lastErr=null;
+  for(let attempt=0;attempt<3;attempt++){
+    if(attempt)await new Promise(r=>setTimeout(r,400*attempt));
+    const fresh=await fetchFresh();
+    const next=mutator(fresh.list.map(x=>({...x})));
+    if(next===null){items=fresh.list;sha=fresh.sha;return{noop:true};}
+    try{
+      const d=await gh("PUT",PATH,{message:msg||"update shelf",content:b64encode(JSON.stringify(next,null,2)),sha:fresh.sha});
+      items=next;sha=d.content.sha;
+      return{noop:false};
+    }catch(e){lastErr=e;if(e.status!==409)throw e;}
+  }
+  throw new Error("保存冲突：数据刚被其他设备更新，已自动重试仍未成功，请刷新页面后再试一次。");
+}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function fmtDate(iso){if(!iso)return"";const d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+
+/* ---------- 类型与状态 ---------- */
+const TYPE_LABEL={book:"书",movie:"电影",tv:"电视剧"};
+const STATUS_LABEL={
+  book:{want:"想读",doing:"在读",done:"读过"},
+  movie:{want:"想看",doing:"在看",done:"看过"},
+  tv:{want:"想看",doing:"在看",done:"看过"}
+};
+function statusLabel(item){return (STATUS_LABEL[item.type]||STATUS_LABEL.movie)[item.status]||item.status;}
+function starsHTML(rating){
+  let h="";
+  for(let i=1;i<=5;i++)h+=`<span class="${i<=rating?"":"off"}">★</span>`;
+  return h;
+}
+function typoClass(title){
+  let s=0;for(const c of(title||""))s+=c.codePointAt(0);
+  return "c"+(s%6);
+}
+function typoHTML(item){
+  return `<div class="typo ${typoClass(item.title)}">
+    <div class="t-type">${TYPE_LABEL[item.type]||""}${item.year?" · "+item.year:""}</div>
+    <div class="t-title">${esc(item.title)}</div>
+    <div class="t-creator">${esc(item.creator||"")}</div>
+  </div>`;
+}
+/* 海报显示：优先私有仓库里缓存的文件（带令牌拉取转 blob），其次远程链接，最后排版封面 */
+async function posterFileURL(path){
+  if(blobCache[path])return blobCache[path];
+  const r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`,{
+    headers:{Authorization:`Bearer ${token}`,Accept:"application/vnd.github.raw"}});
+  if(!r.ok)throw new Error("取海报失败 "+r.status);
+  const url=URL.createObjectURL(await r.blob());
+  blobCache[path]=url;
+  return url;
+}
+function posterHTML(item,badge){
+  const badgeHTML=badge?`<span class="badge ${item.status}">${statusLabel(item)}</span>`:"";
+  if(item.poster_file){
+    return `<div class="poster">${typoHTML(item)}<img alt="" loading="lazy" data-poster-file="${esc(item.poster_file)}" style="position:absolute;inset:0" onerror="this.remove()">${badgeHTML}</div>`;
+  }
+  if(item.poster_url){
+    return `<div class="poster">${typoHTML(item)}<img alt="" loading="lazy" src="${esc(item.poster_url)}" referrerpolicy="no-referrer" style="position:absolute;inset:0" onerror="this.remove()">${badgeHTML}</div>`;
+  }
+  return `<div class="poster">${typoHTML(item)}${badgeHTML}</div>`;
+}
+function hydratePosters(root){
+  (root||document).querySelectorAll("img[data-poster-file]").forEach(async img=>{
+    try{img.src=await posterFileURL(img.dataset.posterFile);}
+    catch(e){img.remove();}
+  });
+}
+
+/* ---------- 海报下载、压缩、存入私有仓库（防链接失效） ---------- */
+async function fetchT(url,ms,opts){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||9000);
+  try{return await fetch(url,{...(opts||{}),signal:c.signal});}finally{clearTimeout(t);}
+}
+async function fetchImageBlob(url){
+  const tries=[url,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(url),
+    "https://corsproxy.io/?url="+encodeURIComponent(url)];
+  let lastErr=null;
+  for(const u of tries){
+    try{
+      const r=await fetchT(u,10000);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const b=await r.blob();
+      if(!b.type.startsWith("image/")&&b.size<1024)throw new Error("不是图片");
+      return b;
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error("下载失败");
+}
+async function compressPoster(blob){
+  if(/gif|svg/.test(blob.type)||blob.size<250*1024){
+    const ext=/png/.test(blob.type)?"png":/gif/.test(blob.type)?"gif":/webp/.test(blob.type)?"webp":"jpg";
+    return{blob,ext};
+  }
+  try{
+    const bmp=await createImageBitmap(blob);
+    const scale=Math.min(1,900/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas");
+    c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);
+    c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    const out=await new Promise(res=>c.toBlob(res,"image/jpeg",0.86));
+    if(out&&(out.size<blob.size||scale<1))return{blob:out,ext:"jpg"};
+  }catch(e){}
+  return{blob,ext:/png/.test(blob.type)?"png":"jpg"};
+}
+async function uploadPosterFile(itemId,blob){
+  const{blob:out,ext}=await compressPoster(blob);
+  const path=`posters/${itemId}.${ext}`;
+  const bytes=new Uint8Array(await out.arrayBuffer());
+  let existingSha=null;
+  try{const d=await gh("GET",path);existingSha=d.sha;}catch(e){if(e.status!==404)throw e;}
+  await gh("PUT",path,{message:"poster "+itemId,content:b64encodeBytes(bytes),...(existingSha?{sha:existingSha}:{})});
+  delete blobCache[path];
+  return path;
+}
+/* 尽力把远程海报缓存进仓库；失败就只留链接，不阻塞上架 */
+async function cachePoster(item){
+  if(!item.poster_url||item.poster_file)return item;
+  try{
+    const blob=await fetchImageBlob(item.poster_url);
+    item.poster_file=await uploadPosterFile(item.id,blob);
+  }catch(e){/* 留 poster_url 兜底 */}
+  return item;
+}
+
+/* ---------- 搜索数据源（全部无密钥） ---------- */
+function stripHTML(s){const d=document.createElement("div");d.innerHTML=s||"";return d.textContent.replace(/\s+/g," ").trim();}
+function itunesArtwork(u){return (u||"").replace(/\/\d+x\d+bb\./,"/600x900bb.");}
+async function searchTVMaze(q){
+  const r=await fetchT("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q),9000);
+  if(!r.ok)throw new Error("TVMaze "+r.status);
+  const data=await r.json();
+  return data.slice(0,12).map(({show})=>({
+    type:"tv",title:show.name,original_title:"",creator:(show.network?.name||show.webChannel?.name||""),
+    year:show.premiered?Number(show.premiered.slice(0,4)):null,
+    poster_url:show.image?.original||show.image?.medium||"",
+    summary:stripHTML(show.summary).slice(0,400),
+    genres:show.genres||[],source_url:show.url||"",source_name:"TVMaze"
+  }));
+}
+async function searchITunes(q,media,entity,country,type){
+  const url=`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&country=${country}&limit=12`;
+  const r=await fetchT(url,9000);
+  if(!r.ok)throw new Error("iTunes "+r.status);
+  const data=await r.json();
+  return (data.results||[]).map(x=>({
+    type,
+    title:x.trackName||x.collectionName||"",
+    original_title:"",
+    creator:x.artistName||"",
+    year:x.releaseDate?Number(x.releaseDate.slice(0,4)):null,
+    poster_url:itunesArtwork(x.artworkUrl100||x.artworkUrl60||""),
+    summary:(x.longDescription||x.description||"").slice(0,400),
+    genres:x.primaryGenreName?[x.primaryGenreName]:(x.genres||[]),
+    source_url:x.trackViewUrl||x.collectionViewUrl||"",source_name:"iTunes",
+    _key:"itunes-"+(x.trackId||x.collectionId||x.trackName)
+  })).filter(x=>x.title);
+}
+async function searchOpenLibrary(q){
+  const fields="title,author_name,first_publish_year,cover_i,key,subject";
+  const r=await fetchT(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&fields=${fields}`,10000);
+  if(!r.ok)throw new Error("Open Library "+r.status);
+  const data=await r.json();
+  return (data.docs||[]).map(d=>({
+    type:"book",title:d.title||"",original_title:"",
+    creator:(d.author_name||[]).join("、"),
+    year:d.first_publish_year||null,
+    poster_url:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:"",
+    summary:"",genres:(d.subject||[]).slice(0,3),
+    source_url:d.key?("https://openlibrary.org"+d.key):"",source_name:"Open Library"
+  })).filter(x=>x.title);
+}
+async function searchGoogleBooks(q){
+  // 无密钥配额在 2026 年基本为零，尽力尝试，失败静默
+  const r=await fetchT(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=10&printType=books`,8000);
+  if(!r.ok)throw new Error("Google Books "+r.status);
+  const data=await r.json();
+  return (data.items||[]).map(it=>{
+    const v=it.volumeInfo||{};
+    let poster=(v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||"").replace(/^http:/,"https:");
+    if(poster)poster=poster.replace(/([?&])zoom=\d+/,"$1zoom=2");
+    return{
+      type:"book",title:v.title||"",original_title:v.subtitle||"",
+      creator:(v.authors||[]).join("、"),
+      year:v.publishedDate?Number(v.publishedDate.slice(0,4)):null,
+      poster_url:poster,summary:(v.description||"").slice(0,400),
+      genres:v.categories||[],source_url:v.infoLink||"",source_name:"Google Books"
+    };
+  }).filter(x=>x.title);
+}
+async function searchWikipedia(q,lang,type){
+  const params=new URLSearchParams({
+    action:"query",format:"json",origin:"*",generator:"search",
+    gsrsearch:q,gsrnamespace:"0",gsrlimit:"8",
+    prop:"pageimages|extracts|info",piprop:"thumbnail",pithumbsize:"600",
+    exintro:"1",explaintext:"1",exchars:"220",inprop:"url"
+  });
+  const r=await fetchT(`https://${lang}.wikipedia.org/w/api.php?${params}`,9000);
+  if(!r.ok)throw new Error("Wikipedia "+r.status);
+  const data=await r.json();
+  const pages=Object.values(data.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+  return pages.filter(p=>p.thumbnail?.source).map(p=>({
+    type,title:p.title,original_title:"",creator:"",
+    year:(()=>{const m=(p.extract||"").match(/(19|20)\d{2}/);return m?Number(m[0]):null;})(),
+    poster_url:p.thumbnail.source,
+    summary:(p.extract||"").slice(0,400),genres:[],
+    source_url:p.fullurl||"",source_name:lang==="zh"?"中文维基":"Wikipedia"
+  }));
+}
+let searchType="all",searchSeq=0,lastResults=[];
+async function runSearch(){
+  const q=$("searchQuery").value.trim();
+  if(!q){setStatus("先输入书名、片名或剧名。",true);return;}
+  const seq=++searchSeq;
+  $("searchBtn").disabled=true;
+  $("results").innerHTML="";
+  setStatus("正在各数据库里找海报…");
+  const jobs=[];
+  const want=t=>searchType==="all"||searchType===t;
+  if(want("tv"))jobs.push(searchTVMaze(q),searchITunes(q,"tvShow","tvSeason","CN","tv"));
+  if(want("movie"))jobs.push(
+    searchITunes(q,"movie","movie","CN","movie"),
+    searchITunes(q,"movie","movie","US","movie"),
+    searchWikipedia(q,"zh","movie"),
+    searchWikipedia(q,"en","movie"));
+  if(want("book"))jobs.push(
+    searchOpenLibrary(q),
+    searchITunes(q,"ebook","ebook","CN","book"),
+    searchGoogleBooks(q),
+    searchWikipedia(q,"zh","book"));
+  const settled=await Promise.allSettled(jobs);
+  if(seq!==searchSeq)return;
+  $("searchBtn").disabled=false;
+  let all=[];
+  for(const s of settled)if(s.status==="fulfilled")all.push(...s.value);
+  // 去重：同类型+标题+年份；有海报的排前面
+  const seen=new Map();
+  for(const r of all){
+    const key=r._key||(r.type+"|"+r.title.toLowerCase()+"|"+(r.year||""));
+    const old=seen.get(key);
+    if(!old||(!old.poster_url&&r.poster_url))seen.set(key,r);
+  }
+  lastResults=[...seen.values()].sort((a,b)=>(b.poster_url?1:0)-(a.poster_url?1:0)).slice(0,24);
+  if(!lastResults.length){
+    setStatus("没搜到。可以换个名字（试试原名/英文名），或粘贴豆瓣链接、手动添加并上传海报。",true);
+    return;
+  }
+  setStatus(`找到 ${lastResults.length} 个结果，点任意一个上架。`);
+  $("results").innerHTML=lastResults.map((r,i)=>{
+    const onShelf=items.some(x=>x.type===r.type&&x.title.toLowerCase()===r.title.toLowerCase()&&(!r.year||!x.year||x.year===r.year));
+    return `<button class="result" onclick="pickResult(${i})">
+      <div class="poster">${typoHTML(r)}${r.poster_url?`<img alt="" loading="lazy" src="${esc(r.poster_url)}" referrerpolicy="no-referrer" style="position:absolute;inset:0" onerror="this.remove()">`:""}
+      ${onShelf?'<div class="on-shelf">已在架上</div>':""}</div>
+      <div class="p-title">${esc(r.title)}</div>
+      <div class="p-meta">${TYPE_LABEL[r.type]}${r.year?" · "+r.year:""}${r.creator?" · "+esc(r.creator):""}</div>
+      <div class="src">${esc(r.source_name)}</div>
+    </button>`;
+  }).join("");
+}
+window.pickResult=i=>{
+  const r=lastResults[i];if(!r)return;
+  fillManualForm(r);
+  switchTab("manual");
+  setStatus("已填好资料，确认状态后点「上架」。海报会尽量缓存进你的仓库。");
+  $("tab-manual").scrollIntoView({behavior:"smooth",block:"center"});
+};
+
+/* ---------- 链接解析（豆瓣等） ---------- */
+async function fetchPageHTML(url){
+  const tries=[
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
+    "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(url),
+    "https://corsproxy.io/?url="+encodeURIComponent(url)];
+  let lastErr=null;
+  for(const u of tries){
+    try{
+      const r=await fetchT(u,12000);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      const html=await r.text();
+      if(html&&html.length>200)return html;
+      throw new Error("页面为空");
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error("抓取失败");
+}
+async function parseLink(url){
+  const html=await fetchPageHTML(url);
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  const meta=sel=>(doc.querySelector(sel)?.content||"").replace(/\s+/g," ").trim();
+  let title=meta('meta[property="og:title"]')||meta('meta[name="twitter:title"]')||(doc.title||"").trim();
+  title=title.replace(/\s*[-–|]\s*豆瓣.*$/,"").replace(/\(豆瓣\)\s*$/,"").trim();
+  let poster=meta('meta[property="og:image"]')||meta('meta[name="twitter:image"]');
+  if(poster){try{poster=new URL(poster,url).href;}catch(e){}}
+  const desc=meta('meta[property="og:description"]')||meta('meta[name="description"]');
+  // 豆瓣 #info 里有作者/导演/上映日期等
+  const info=(doc.querySelector("#info")?.textContent||"").replace(/\s+/g," ");
+  const grab=re=>{const m=info.match(re);return m?m[1].trim():"";};
+  const creator=grab(/作者[:：]\s*([^/]+?)(?=\s*(?:出版社|出品方|译者|出版年|$))/)
+    ||grab(/导演[:：]\s*([^/]+?)(?=\s*(?:编剧|主演|类型|$))/);
+  const yearM=info.match(/(?:上映日期|首播|出版年)[:：]?\s*((?:19|20)\d{2})/)||desc.match(/(19|20)\d{2}/);
+  let type="movie";
+  if(/book\.douban\.com/.test(url))type="book";
+  else if(/movie\.douban\.com/.test(url))type=/电视剧|剧集|季数|集数/.test(info)?"tv":"movie";
+  else if(/\/book\//.test(url))type="book";
+  return{type,title,original_title:"",creator:creator.slice(0,60),
+    year:yearM?Number(yearM[1]||yearM[0]):null,
+    poster_url:poster,summary:desc.slice(0,400),genres:[],
+    source_url:url,source_name:/douban\.com/.test(url)?"豆瓣":new URL(url).hostname};
+}
+$("linkBtn").onclick=async()=>{
+  const url=$("linkInput").value.trim();
+  if(!/^https?:\/\//.test(url)){setStatus("粘贴一个完整的链接（https:// 开头）。",true);return;}
+  $("linkBtn").disabled=true;setStatus("正在抓取标题和海报…");
+  try{
+    const r=await parseLink(url);
+    if(!r.title)throw new Error("没抓到标题");
+    fillManualForm(r);
+    switchTab("manual");
+    setStatus(r.poster_url?"抓到了标题和海报，确认后点「上架」。":"抓到了标题但没海报，可以手动上传一张。");
+  }catch(e){
+    fillManualForm({type:"movie",title:"",creator:"",year:null,poster_url:"",summary:"",source_url:url,source_name:""});
+    switchTab("manual");
+    setStatus("这个链接没抓成功（站点可能拦截）。已把链接填好，手动补标题和海报即可。",true);
+  }
+  $("linkBtn").disabled=false;
+};
+
+/* ---------- 手动表单与上架 ---------- */
+let manualStatus="want",manualPosterBlob=null,manualExtra={};
+function renderManualStatusSeg(){
+  const type=$("mType").value;
+  $("mStatusSeg").innerHTML=["want","doing","done"].map(s=>
+    `<button class="${s===manualStatus?"on":""}" onclick="setManualStatus('${s}')">${STATUS_LABEL[type][s]}</button>`).join("");
+}
+window.setManualStatus=s=>{manualStatus=s;renderManualStatusSeg();};
+function renderManualPoster(){
+  const item={type:$("mType").value,title:$("mTitle").value.trim()||"标题",creator:$("mCreator").value.trim(),year:$("mYear").value||null};
+  const url=$("mPosterUrl").value.trim();
+  $("manualPoster").innerHTML=typoHTML(item)+
+    (manualPosterBlob?`<img alt="" src="${URL.createObjectURL(manualPosterBlob)}" style="position:absolute;inset:0">`
+      :url?`<img alt="" src="${esc(url)}" referrerpolicy="no-referrer" style="position:absolute;inset:0" onerror="this.remove()">`:"");
+}
+function fillManualForm(r){
+  manualExtra={original_title:r.original_title||"",summary:r.summary||"",genres:r.genres||[],source_name:r.source_name||""};
+  $("mTitle").value=r.title||"";
+  $("mType").value=r.type||"movie";
+  $("mYear").value=r.year||"";
+  $("mCreator").value=r.creator||"";
+  $("mPosterUrl").value=r.poster_url||"";
+  $("mSourceUrl").value=r.source_url||"";
+  $("mSummary").value=r.summary||"";
+  manualPosterBlob=null;
+  manualStatus="want";
+  renderManualStatusSeg();renderManualPoster();
+}
+["mTitle","mCreator","mYear","mPosterUrl"].forEach(id=>$(id).addEventListener("input",renderManualPoster));
+$("mType").addEventListener("change",()=>{renderManualStatusSeg();renderManualPoster();});
+$("posterUploadBtn").onclick=()=>$("posterFile").click();
+$("posterFile").addEventListener("change",e=>{
+  const f=e.target.files[0];
+  if(f){manualPosterBlob=f;renderManualPoster();setStatus("海报已选好，上架时存进你的仓库。");}
+  e.target.value="";
+});
+let dragDepth=0;
+window.addEventListener("dragenter",e=>{
+  if(![...(e.dataTransfer?.types||[])].includes("Files"))return;
+  e.preventDefault();dragDepth++;$("dropOverlay").classList.add("open");
+});
+window.addEventListener("dragover",e=>{if([...(e.dataTransfer?.types||[])].includes("Files"))e.preventDefault();});
+window.addEventListener("dragleave",()=>{if(--dragDepth<=0){dragDepth=0;$("dropOverlay").classList.remove("open");}});
+window.addEventListener("drop",e=>{
+  if(![...(e.dataTransfer?.types||[])].includes("Files"))return;
+  e.preventDefault();dragDepth=0;$("dropOverlay").classList.remove("open");
+  const f=[...e.dataTransfer.files].find(x=>x.type.startsWith("image/"));
+  if(f){manualPosterBlob=f;switchTab("manual");renderManualPoster();setStatus("海报已拖进来，上架时存进你的仓库。");}
+});
+document.addEventListener("paste",e=>{
+  const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith("image/"));
+  if(!f)return;
+  if($("tab-manual").classList.contains("hidden"))return;
+  e.preventDefault();
+  manualPosterBlob=f;renderManualPoster();setStatus("海报已粘贴，上架时存进你的仓库。");
+});
+function sameItem(a,b){
+  if(a.source_url&&b.source_url&&a.source_url===b.source_url)return true;
+  return a.type===b.type&&a.title.toLowerCase()===b.title.toLowerCase()&&(!a.year||!b.year||a.year===b.year);
+}
+let adding=false;
+$("manualAddBtn").onclick=async()=>{
+  if(adding)return;
+  const title=$("mTitle").value.trim();
+  if(!title){setStatus("先填标题。",true);return;}
+  const item={
+    id:newId(),type:$("mType").value,title,
+    original_title:manualExtra.original_title||"",
+    creator:$("mCreator").value.trim(),
+    year:$("mYear").value?Number($("mYear").value):null,
+    poster_url:$("mPosterUrl").value.trim(),poster_file:"",
+    source_url:$("mSourceUrl").value.trim(),source_name:manualExtra.source_name||"",
+    summary:$("mSummary").value.trim(),genres:manualExtra.genres||[],
+    status:manualStatus,rating:0,review:"",
+    season:1,episode:0,
+    created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
+    finished_at:manualStatus==="done"?new Date().toISOString():""
+  };
+  if(items.some(x=>sameItem(x,item))){setStatus("架子上已经有这一条了，不重复上架。",true);return;}
+  adding=true;$("manualAddBtn").disabled=true;
+  setStatus("上架中，正在缓存海报…");
+  try{
+    if(manualPosterBlob){
+      try{item.poster_file=await uploadPosterFile(item.id,manualPosterBlob);}
+      catch(e){setStatus("海报上传失败，先用链接海报上架："+e.message,true);}
+    }else{
+      await cachePoster(item);
+    }
+    let outcome="added";
+    await persist("add "+item.title,list=>{
+      if(list.some(x=>sameItem(x,item))){outcome="duplicate";return null;}
+      if(!list.some(x=>x.id===item.id))list.push(item);
+      return list;
+    });
+    if(outcome==="duplicate")setStatus("架子上已经有这一条了，不重复上架。",true);
+    else{
+      setStatus(`《${item.title}》上架了${item.poster_file?"，海报已缓存进你的仓库":item.poster_url?"（海报只存了链接）":""}。`);
+      fillManualForm({type:item.type,title:"",creator:"",year:null,poster_url:"",summary:"",source_url:"",source_name:""});
+      render();
+    }
+  }catch(e){setStatus(e.message,true);}
+  adding=false;$("manualAddBtn").disabled=false;
+};
+
+/* ---------- 架子渲染、筛选、统计 ---------- */
+let filterType="all",filterStatus="all";
+function filteredItems(){
+  const q=$("filterQuery").value.trim().toLowerCase();
+  let list=items.filter(x=>
+    (filterType==="all"||x.type===filterType)&&
+    (filterStatus==="all"||x.status===filterStatus)&&
+    (!q||(x.title+" "+(x.original_title||"")+" "+(x.creator||"")+" "+(x.review||"")).toLowerCase().includes(q)));
+  const sort=$("sortSel").value;
+  list.sort((a,b)=>{
+    if(sort==="rating")return (b.rating||0)-(a.rating||0)||String(b.created_at).localeCompare(String(a.created_at));
+    if(sort==="year")return (b.year||0)-(a.year||0);
+    if(sort==="title")return a.title.localeCompare(b.title,"zh");
+    return String(b.created_at).localeCompare(String(a.created_at));
+  });
+  return list;
+}
+function renderStats(){
+  const year=new Date().getFullYear();
+  const doneThisYear=items.filter(x=>x.status==="done"&&x.finished_at&&new Date(x.finished_at).getFullYear()===year);
+  const want=items.filter(x=>x.status==="want").length;
+  const rated=items.filter(x=>x.rating>0);
+  const avg=rated.length?(rated.reduce((s,x)=>s+x.rating,0)/rated.length).toFixed(1):"—";
+  $("stats").innerHTML=`
+    <div class="stat"><b>${items.length}</b><span>架上共 ${items.length} 条</span></div>
+    <div class="stat"><b>${doneThisYear.length}</b><span>${year} 年看过 · 读过</span></div>
+    <div class="stat"><b>${want}</b><span>想看 · 想读</span></div>
+    <div class="stat"><b>${avg}</b><span>平均评分（${rated.length} 条）</span></div>
+    <button id="randomBtn" class="btn-primary" onclick="randomPick()">今晚看什么</button>`;
+}
+function render(){
+  renderStats();
+  const list=filteredItems();
+  $("count").textContent="· "+items.length+" 条";
+  if(!items.length){
+    $("wall").innerHTML=`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方搜索一部电影、一本书或一部剧，点它上架。</div>`;
+    return;
+  }
+  if(!list.length){
+    $("wall").innerHTML=`<div class="empty" style="grid-column:1/-1">没有符合筛选的条目。</div>`;
+    return;
+  }
+  $("wall").innerHTML=list.map(x=>`
+    <div class="poster-card" onclick="openDetail('${x.id}')">
+      ${posterHTML(x,true)}
+      <div class="p-title">${esc(x.title)}</div>
+      <div class="p-meta">${TYPE_LABEL[x.type]}${x.year?" · "+x.year:""}${x.creator?" · "+esc(x.creator):""}${x.type==="tv"&&x.status==="doing"&&x.episode?" · S"+(x.season||1)+"E"+x.episode:""}</div>
+      <div class="p-stars">${x.rating?starsHTML(x.rating):""}</div>
+    </div>`).join("");
+  hydratePosters($("wall"));
+}
+window.randomPick=()=>{
+  const pool=items.filter(x=>x.status==="want");
+  if(!pool.length){setStatus("想看清单是空的，先上架几条想看的吧。",true);return;}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  openDetail(pick.id,true);
+};
+$("typeChips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-type]");if(!b)return;
+  filterType=b.dataset.type;
+  $("typeChips").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
+  render();
+});
+$("statusChips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-status]");if(!b)return;
+  filterStatus=b.dataset.status;
+  $("statusChips").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
+  render();
+});
+$("filterQuery").addEventListener("input",render);
+$("sortSel").addEventListener("change",render);
+$("searchTypeChips").addEventListener("click",e=>{
+  const b=e.target.closest("[data-stype]");if(!b)return;
+  searchType=b.dataset.stype;
+  $("searchTypeChips").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
+});
+$("searchBtn").onclick=runSearch;
+$("searchQuery").addEventListener("keydown",e=>{if(e.key==="Enter")runSearch();});
+function switchTab(tab){
+  $("addTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  for(const t of["search","link","manual"])$("tab-"+t).classList.toggle("hidden",t!==tab);
+}
+$("addTabs").addEventListener("click",e=>{
+  const b=e.target.closest("[data-tab]");if(b)switchTab(b.dataset.tab);
+});
+
+/* ---------- 详情与编辑 ---------- */
+let detailId=null,detailDraft=null;
+window.openDetail=(id,isRandom)=>{
+  const x=items.find(v=>v.id===id);if(!x)return;
+  detailId=id;detailDraft={...x};
+  renderDetail(isRandom);
+};
+function renderDetail(isRandom){
+  const x=detailDraft;
+  const back=$("modalBack");
+  back.classList.remove("hidden");
+  back.innerHTML=`<div class="modal" role="dialog" aria-label="${esc(x.title)}">
+    ${isRandom?'<div class="field-label" style="margin-top:0;color:var(--accent)">今晚就它了 · 从想看清单随机抽的</div>':""}
+    <div class="modal-head">
+      <div class="modal-poster">${posterHTML(x,false)}</div>
+      <div class="modal-info">
+        <h3>${esc(x.title)}</h3>
+        ${x.original_title?`<div class="orig">${esc(x.original_title)}</div>`:""}
+        <div class="meta-line">${TYPE_LABEL[x.type]}${x.year?" · "+x.year:""}${x.creator?"<br>"+esc(x.creator):""}
+        ${x.genres&&x.genres.length?"<br>"+esc(x.genres.join(" / ")):""}</div>
+        ${x.summary?`<div class="summary">${esc(x.summary)}</div>`:""}
+        ${x.source_url?`<div style="margin-top:10px"><a href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source_name||"来源")} ↗</a></div>`:""}
+      </div>
+    </div>
+    <div class="field-label">状态</div>
+    <div class="seg">${["want","doing","done"].map(s=>
+      `<button class="${s===x.status?"on":""}" onclick="detailSet('status','${s}')">${STATUS_LABEL[x.type][s]}</button>`).join("")}
+    </div>
+    <div class="field-label">我的评分</div>
+    <div class="stars">${[1,2,3,4,5].map(i=>
+      `<button class="${i<=(x.rating||0)?"on":""}" onclick="detailSet('rating',${x.rating===i?0:i})" aria-label="${i} 星">★</button>`).join("")}
+    </div>
+    ${x.type==="tv"?`
+    <div class="field-label">看到哪了</div>
+    <div style="display:flex;gap:26px;flex-wrap:wrap">
+      <div class="stepper"><span>第</span><button onclick="detailStep('season',-1)">−</button><b>${x.season||1}</b><button onclick="detailStep('season',1)">+</button><span>季</span></div>
+      <div class="stepper"><span>第</span><button onclick="detailStep('episode',-1)">−</button><b>${x.episode||0}</b><button onclick="detailStep('episode',1)">+</button><span>集</span></div>
+    </div>`:""}
+    <div class="field-label">短评</div>
+    <textarea id="dReview" placeholder="一句话，或者多写几句…">${esc(x.review||"")}</textarea>
+    <div class="two-col">
+      <div>
+        <div class="field-label">标题</div>
+        <input type="text" id="dTitle" value="${esc(x.title)}">
+      </div>
+      <div>
+        <div class="field-label">作者 / 导演</div>
+        <input type="text" id="dCreator" value="${esc(x.creator||"")}">
+      </div>
+      <div>
+        <div class="field-label">年份</div>
+        <input type="number" id="dYear" value="${x.year||""}">
+      </div>
+      <div>
+        <div class="field-label">看完 / 读完日期</div>
+        <input type="date" id="dFinished" value="${x.finished_at?fmtDate(x.finished_at):""}">
+      </div>
+    </div>
+    <div class="field-label">换海报（粘贴图片链接，或上传）</div>
+    <div class="row" style="margin-top:0">
+      <input type="text" id="dPosterUrl" placeholder="海报图片链接" value="${esc(x.poster_url||"")}">
+      <button class="btn-ghost" onclick="document.getElementById('dPosterFile').click()">上传</button>
+      <input type="file" id="dPosterFile" accept="image/*" class="hidden" onchange="detailPosterFile(this)">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="detailSaveBtn" onclick="saveDetail()">保存</button>
+      ${isRandom?'<button class="btn-ghost" onclick="randomPick()">换一个</button>':""}
+      <button class="btn-ghost" onclick="closeDetail()">关闭</button>
+      <button class="btn-plain" onclick="deleteDetail()">下架删除</button>
+    </div>
+    <div id="detailStatus" class="hint"></div>
+  </div>`;
+  hydratePosters(back);
+  back.onclick=e=>{if(e.target===back)closeDetail();};
+}
+window.detailSet=(k,v)=>{
+  detailDraft.review=$("dReview")?.value??detailDraft.review;
+  detailDraft[k]=v;
+  if(k==="status"&&v==="done"&&!detailDraft.finished_at)detailDraft.finished_at=new Date().toISOString();
+  renderDetail(false);
+};
+window.detailStep=(k,delta)=>{
+  detailDraft.review=$("dReview")?.value??detailDraft.review;
+  const min=k==="season"?1:0;
+  detailDraft[k]=Math.max(min,(detailDraft[k]||min)+delta);
+  if(detailDraft.status==="want")detailDraft.status="doing";
+  renderDetail(false);
+};
+let detailPosterBlob=null;
+window.detailPosterFile=input=>{
+  const f=input.files[0];
+  if(f){detailPosterBlob=f;$("detailStatus").textContent="新海报已选好，点「保存」后存进仓库。";}
+  input.value="";
+};
+window.closeDetail=()=>{
+  $("modalBack").classList.add("hidden");
+  $("modalBack").innerHTML="";
+  detailId=null;detailDraft=null;detailPosterBlob=null;
+};
+window.saveDetail=async()=>{
+  const x=detailDraft;if(!x)return;
+  x.title=$("dTitle").value.trim()||x.title;
+  x.creator=$("dCreator").value.trim();
+  x.year=$("dYear").value?Number($("dYear").value):null;
+  x.review=$("dReview").value.trim();
+  const fin=$("dFinished").value;
+  x.finished_at=fin?new Date(fin+"T12:00:00").toISOString():(x.status==="done"?x.finished_at:"");
+  const newPosterUrl=$("dPosterUrl").value.trim();
+  const posterChanged=newPosterUrl!==(x.poster_url||"");
+  x.poster_url=newPosterUrl;
+  x.updated_at=new Date().toISOString();
+  const btn=$("detailSaveBtn");btn.disabled=true;
+  $("detailStatus").textContent="保存中…";
+  try{
+    if(detailPosterBlob){
+      x.poster_file=await uploadPosterFile(x.id,detailPosterBlob);
+      detailPosterBlob=null;
+    }else if(posterChanged&&newPosterUrl){
+      x.poster_file="";
+      await cachePoster(x);
+    }else if(posterChanged&&!newPosterUrl){
+      x.poster_file="";
+    }
+    const snapshot={...x};
+    await persist("update "+x.title,list=>{
+      const i=list.findIndex(v=>v.id===x.id);
+      if(i<0)return null;
+      list[i]={...list[i],...snapshot};
+      return list;
+    });
+    render();closeDetail();
+    setStatus(`《${snapshot.title}》已保存。`);
+  }catch(e){
+    $("detailStatus").textContent=e.message;
+    btn.disabled=false;
+  }
+};
+window.deleteDetail=async()=>{
+  const x=detailDraft;if(!x)return;
+  if(!confirm(`把《${x.title}》从架子上下架删除？评分和短评也会一起删掉。`))return;
+  try{
+    await persist("remove "+x.title,list=>{
+      if(!list.some(v=>v.id===x.id))return null;
+      return list.filter(v=>v.id!==x.id);
+    });
+    render();closeDetail();setStatus(`《${x.title}》已下架。`);
+  }catch(e){$("detailStatus").textContent=e.message;}
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&detailId)closeDetail();
+});
+
+/* ---------- 导出 ---------- */
+function download(name,content,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+$("exportMdBtn").onclick=()=>{
+  const groups=[["want","想看 · 想读"],["doing","在看 · 在读"],["done","看过 · 读过"]];
+  let md="# 书影音架\n";
+  for(const[status,label]of groups){
+    const list=items.filter(x=>x.status===status);
+    if(!list.length)continue;
+    md+=`\n## ${label}（${list.length}）\n`;
+    for(const x of list){
+      md+=`\n- 《${x.title}》${x.year?"（"+x.year+"）":""}${x.creator?" · "+x.creator:""}${x.rating?" · "+"★".repeat(x.rating):""}`;
+      if(x.review)md+=`\n  > ${x.review}`;
+      if(x.source_url)md+=`\n  [${x.source_name||"来源"}](${x.source_url})`;
+    }
+    md+="\n";
+  }
+  download("shelf.md",md,"text/markdown");
+};
+$("exportJsonBtn").onclick=()=>download("shelf-items.json",JSON.stringify(items,null,2),"application/json");
+$("disconnectBtn").onclick=()=>{
+  if(!confirm("清除这台设备上保存的令牌？数据还在你的仓库里，不受影响。"))return;
+  localStorage.removeItem("shelf_token");location.reload();
+};
+$("connectBtn").onclick=async()=>{
+  token=$("tokenInput").value.trim();
+  if(!token)return;
+  $("setupStatus").textContent="连接中…";
+  try{
+    await load();
+    localStorage.setItem("shelf_token",token);
+    start();
+  }catch(e){$("setupStatus").textContent=e.message;$("setupStatus").style.color="var(--accent)";}
+};
+function start(){
+  $("setup").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  renderManualStatusSeg();renderManualPoster();render();
+}
+(async()=>{
+  if(!token){$("setup").classList.remove("hidden");return;}
+  try{await load();start();}
+  catch(e){$("setup").classList.remove("hidden");$("setupStatus").textContent=e.message+" 请重新粘贴令牌。";}
+})();
+</script>
+</body>
+</html>
