@@ -187,6 +187,40 @@ button:disabled{opacity:.45;cursor:default}
 .spine .sp-pop b{display:block;font-family:var(--serif);font-size:13px;line-height:1.4;margin-top:7px}
 .spine .sp-pop span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.5}
 .shelf-note{font-size:12.5px;color:var(--muted);text-align:center;margin-top:14px;letter-spacing:.05em}
+
+/* 统计视图 */
+#statsView{padding:2px 0 4px}
+.st-head{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.st-head .stat{min-width:calc(33.333% - 7px)}
+@media (max-width:520px){.st-head .stat{min-width:calc(50% - 5px)}}
+.st-sec{border-top:1px dashed var(--line);padding:16px 0 6px}
+.st-sec h3{font-family:var(--serif);font-size:15.5px;letter-spacing:.14em;margin-bottom:12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.st-sec h3 .st-note{font-family:var(--sans);font-size:12px;color:var(--muted);letter-spacing:.03em;font-weight:400}
+.st-sec h3 .view-seg{margin-left:auto}
+.st-bar{display:grid;grid-template-columns:86px 1fr 44px;gap:10px;align-items:center;margin-bottom:8px;font-size:13.5px}
+.st-bar .st-label{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-bar .st-track{height:14px;border-radius:99px;background:var(--paper2);border:1px solid var(--line2);overflow:hidden}
+.st-bar .st-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#c96a4a);min-width:0;transition:width .4s ease}
+.st-bar.gold .st-fill{background:linear-gradient(90deg,var(--gold),#d9b45f)}
+.st-bar.green .st-fill{background:linear-gradient(90deg,#5d8260,#7ba37e)}
+.st-bar .st-val{text-align:right;font-family:var(--serif);font-weight:700}
+.st-bar .st-val small{color:var(--muted);font-weight:400;font-family:var(--sans);font-size:11.5px}
+.st-cols{display:flex;align-items:flex-end;gap:3px;height:110px;padding-top:16px}
+.st-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.st-col i{display:block;width:100%;max-width:26px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#c96a4a,var(--accent));min-height:2px}
+.st-col.zero i{background:var(--line)}
+.st-col b{font-size:11px;font-family:var(--serif);margin-bottom:3px;color:var(--accent)}
+.st-col span{font-size:10px;color:var(--muted);margin-top:5px;white-space:nowrap;transform:rotate(-38deg);transform-origin:top center;height:22px}
+.st-two{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+@media (max-width:640px){.st-two{grid-template-columns:1fr}}
+.st-scatter{width:100%;max-width:420px;display:block;margin:0 auto}
+.st-list{list-style:none}
+.st-list li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px dotted var(--line2);font-size:13.5px}
+.st-list li:last-child{border-bottom:none}
+.st-list .st-rank{font-family:var(--serif);color:var(--accent);font-weight:700;width:20px;flex:none;text-align:center}
+.st-list .st-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-list .st-meta{color:var(--muted);font-size:12px;flex:none}
+.st-empty{color:var(--muted);font-size:13.5px;padding:8px 0 14px;line-height:1.8}
 /* filter bar */
 .filterbar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
 .filterbar .row{margin-top:0}
@@ -346,6 +380,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
         <div class="view-seg" id="viewSeg">
           <button data-view="wall" class="on">海报墙</button>
           <button data-view="shelf">书架</button>
+          <button data-view="stats">统计</button>
         </div>
         <select id="sortSel">
           <option value="added">最近添加</option>
@@ -357,6 +392,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
     </div>
     <div id="wall"></div>
     <div id="shelfView" class="hidden"></div>
+    <div id="statsView" class="hidden"></div>
     <div class="row" style="margin-top:20px;flex-wrap:wrap">
       <button class="btn-ghost" id="exportMdBtn">导出 Markdown</button>
       <button class="btn-ghost" id="exportJsonBtn">导出 JSON</button>
@@ -372,7 +408,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
 <div id="dropOverlay"><div class="drop-box">松手，设为海报</div></div>
 <script>
 // 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
-const BUILD_VERSION="20261214.2100";
+const BUILD_VERSION="20261214.2105";
 let updateBannerShown=false;
 async function checkForUpdate(){
   if(updateBannerShown)return;
@@ -1127,11 +1163,12 @@ function renderStats(){
     <div class="stat"><b>${avg}</b><span>平均评分（${rated.length} 条）</span></div>
     <button id="randomBtn" class="btn-primary" onclick="randomPick()">今晚看什么</button>`;
 }
-let viewMode=localStorage.getItem("shelf_view")==="shelf"?"shelf":"wall";
+let viewMode=["shelf","stats"].includes(localStorage.getItem("shelf_view"))?localStorage.getItem("shelf_view"):"wall";
 function applyViewSeg(){
   $("viewSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.view===viewMode));
   $("wall").classList.toggle("hidden",viewMode!=="wall");
   $("shelfView").classList.toggle("hidden",viewMode!=="shelf");
+  $("statsView").classList.toggle("hidden",viewMode!=="stats");
 }
 $("viewSeg").addEventListener("click",e=>{
   const b=e.target.closest("[data-view]");if(!b)return;
@@ -1199,6 +1236,7 @@ function render(){
   applyViewSeg();
   const list=filteredItems();
   $("count").textContent="· "+items.length+" 条";
+  if(viewMode==="stats"){renderStatsView();return;}
   const emptyHTML=!items.length
     ?`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方粘贴豆瓣链接，点「上架」后台解析上架。</div>`
     :(!list.length?`<div class="empty" style="grid-column:1/-1">没有符合筛选的条目。</div>`:"");
@@ -1213,6 +1251,148 @@ function render(){
     </div>`).join("");
   hydratePosters($("wall"));
 }
+
+/* ---------- 统计视图（只读派生自 items，不写数据、不阻塞上架） ----------
+   时间口径：created_at 为上架时间（链接提交时记录、手动添加时记录）；
+   缺 created_at 的老条目不计入按天/按月与近30天，并在页脚标注覆盖率。 */
+let statsRange="30d"; // "30d" | "all"
+window.setStatsRange=r=>{statsRange=r;renderStatsView();};
+function stBar(label,n,max,cls,extra){
+  const pct=max>0?Math.round(n/max*100):0;
+  return `<div class="st-bar ${cls||""}"><span class="st-label" title="${esc(label)}">${esc(label)}</span>
+    <span class="st-track"><i class="st-fill" style="width:${pct}%"></i></span>
+    <span class="st-val">${n}${extra?` <small>${extra}</small>`:""}</span></div>`;
+}
+function stCols(buckets){
+  const max=Math.max(1,...buckets.map(b=>b.n));
+  return `<div class="st-cols">${buckets.map(b=>
+    `<div class="st-col ${b.n?"":"zero"}" title="${esc(b.label)}：${b.n} 条">${b.n?`<b>${b.n}</b>`:""}<i style="height:${Math.max(2,Math.round(b.n/max*78))}px"></i><span>${esc(b.label)}</span></div>`).join("")}</div>`;
+}
+function renderStatsView(){
+  const box=$("statsView");
+  const now=new Date(),dayMs=864e5;
+  const withTs=items.filter(x=>x.created_at&&!isNaN(new Date(x.created_at)));
+  const in30=withTs.filter(x=>now-new Date(x.created_at)<30*dayMs);
+  const thisMonth=withTs.filter(x=>{const d=new Date(x.created_at);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});
+  const doneYear=items.filter(x=>x.status==="done"&&x.finished_at&&new Date(x.finished_at).getFullYear()===now.getFullYear());
+  const rated=items.filter(x=>x.rating>0);
+  const doubanRated=items.filter(x=>Number(x.douban_rating)>0);
+  const paired=items.filter(x=>x.rating>0&&Number(x.douban_rating)>0);
+  const avg=a=>a.length?(a.reduce((s,v)=>s+v,0)/a.length):null;
+  const myAvg=avg(rated.map(x=>x.rating)),dbAvg=avg(doubanRated.map(x=>Number(x.douban_rating)));
+  const cached=items.filter(x=>x.poster_file).length;
+  const urlOnly=items.filter(x=>!x.poster_file&&x.poster_url).length;
+  const noPoster=items.length-cached-urlOnly;
+  const cachePct=items.length?Math.round(cached/items.length*100):0;
+  const topCreator=(()=>{const m={};for(const x of items)for(const n of String(x.creator||"").split(/[、,，/／·&]/).map(v=>v.trim()).filter(Boolean))m[n]=(m[n]||0)+1;
+    const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?e[0]+" · "+e[1]+" 条":"—";})();
+
+  let h=`<div class="st-head">
+    <div class="stat"><b>${items.length}</b><span>架上总数</span></div>
+    <div class="stat"><b>${in30.length}</b><span>近 30 天上架</span></div>
+    <div class="stat"><b>${thisMonth.length}</b><span>本月上架</span></div>
+    <div class="stat"><b>${doneYear.length}</b><span>${now.getFullYear()} 年看过 · 读过 · 听过</span></div>
+    <div class="stat"><b>${myAvg?myAvg.toFixed(1):"—"}</b><span>我的平均评分（${rated.length} 条已评）</span></div>
+    <div class="stat"><b>${cachePct}%</b><span>海报已缓存进仓库（${cached}/${items.length}）</span></div>
+  </div>
+  <div class="hint" style="margin:-6px 0 4px">最常上架的导演 / 作者：${esc(topCreator)}${dbAvg?` · 豆瓣平均分 ${dbAvg.toFixed(1)}（${doubanRated.length} 条有豆瓣分）`:""}</div>`;
+
+  if(!items.length){box.innerHTML=h+`<div class="st-empty">架子还空着，上架几条之后这里会有统计。</div>`;return;}
+
+  const typeCounts=["book","movie","tv","music"].map(t=>[TYPE_LABEL[t],items.filter(x=>x.type===t).length]);
+  const statusCounts=[["想看 · 想读 · 想听","want",""],["在看 · 在读 · 在听","doing","gold"],["看过 · 读过 · 听过","done","green"]]
+    .map(([label,st,cls])=>[label,items.filter(x=>x.status===st).length,cls]);
+  h+=`<div class="st-sec"><div class="st-two"><div>
+      <h3>按类型 <span class="st-note">全架</span></h3>
+      ${typeCounts.map(([l,n])=>stBar(l,n,Math.max(...typeCounts.map(v=>v[1])),"",items.length?Math.round(n/items.length*100)+"%":"")).join("")}
+    </div><div>
+      <h3>按状态 <span class="st-note">全架</span></h3>
+      ${statusCounts.map(([l,n,cls])=>stBar(l,n,Math.max(...statusCounts.map(v=>v[1])),cls,items.length?Math.round(n/items.length*100)+"%":"")).join("")}
+    </div></div></div>`;
+
+  const seg=`<span class="view-seg"><button class="${statsRange==="30d"?"on":""}" onclick="setStatsRange('30d')">近30天</button><button class="${statsRange==="all"?"on":""}" onclick="setStatsRange('all')">全部按月</button></span>`;
+  let rhythm="";
+  if(statsRange==="30d"){
+    const buckets=[];
+    for(let i=29;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);
+      const n=withTs.filter(x=>{const c=new Date(x.created_at);return c.getFullYear()===d.getFullYear()&&c.getMonth()===d.getMonth()&&c.getDate()===d.getDate();}).length;
+      buckets.push({label:(d.getMonth()+1)+"/"+d.getDate(),n});}
+    const merged=[];
+    for(let i=0;i<buckets.length;i+=3){const g=buckets.slice(i,i+3);
+      merged.push({label:g[0].label+"–"+g[g.length-1].label,n:g.reduce((s,b)=>s+b.n,0)});}
+    rhythm=stCols(merged)+`<div class="hint">近 30 天共上架 ${in30.length} 条（每根柱 = 3 天）。</div>`;
+  }else{
+    const buckets=[];
+    for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+      const n=withTs.filter(x=>{const c=new Date(x.created_at);return c.getFullYear()===d.getFullYear()&&c.getMonth()===d.getMonth();}).length;
+      buckets.push({label:String(d.getFullYear()).slice(2)+"年"+(d.getMonth()+1)+"月",n});}
+    rhythm=stCols(buckets)+`<div class="hint">近 12 个月每月上架条数。</div>`;
+  }
+  h+=`<div class="st-sec"><h3>上架节奏 ${seg}</h3>${rhythm}</div>`;
+
+  const creatorPool=statsRange==="30d"?in30:items;
+  const cmap={};
+  for(const x of creatorPool)for(const n of String(x.creator||"").split(/[、,，/／·&]/).map(v=>v.trim()).filter(Boolean)){
+    cmap[n]=cmap[n]||{n:0,types:new Set()};cmap[n].n++;cmap[n].types.add(TYPE_LABEL[x.type]||"");}
+  const creators=Object.entries(cmap).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
+  h+=`<div class="st-sec"><h3>导演 / 作者排行 <span class="st-note">${statsRange==="30d"?"近 30 天上架的条目":"全架"} · 多人合作各计 1 次</span></h3>${
+    creators.length?creators.map(([name,v])=>stBar(name,v.n,creators[0][1].n,"",[...v.types].join("/"))).join("")
+    :`<div class="st-empty">这个范围内还没有带导演 / 作者的条目。</div>`}</div>`;
+
+  const dist=[5,4,3,2,1].map(r=>[r+" 星",rated.filter(x=>x.rating===r).length]);
+  const unrated=items.length-rated.length;
+  h+=`<div class="st-sec"><div class="st-two"><div>
+      <h3>我的评分分布 <span class="st-note">${rated.length} 条已评 · ${unrated} 条未评</span></h3>
+      ${dist.map(([l,n])=>stBar(l,n,Math.max(1,...dist.map(v=>v[1])),"gold",rated.length?Math.round(n/rated.length*100)+"%":"")).join("")}
+    </div><div>
+      <h3>海报缓存 <span class="st-note">缓存进 shelf-data 后不怕豆瓣链接失效</span></h3>
+      ${stBar("已缓存",cached,items.length,"green",cachePct+"%")}
+      ${stBar("只有链接",urlOnly,items.length,"gold",items.length?Math.round(urlOnly/items.length*100)+"%":"")}
+      ${stBar("无海报",noPoster,items.length,"",items.length?Math.round(noPoster/items.length*100)+"%":"")}
+      <div class="hint">只有链接的条目打开页面时会在后台自动补缓存。</div>
+    </div></div></div>`;
+
+  h+=`<div class="st-sec"><h3>豆瓣评分 vs 我的评分 <span class="st-note">我的星级 ×2 换算到 10 分制</span></h3>`;
+  if(paired.length){
+    const pMy=avg(paired.map(x=>x.rating*2)),pDb=avg(paired.map(x=>Number(x.douban_rating)));
+    const diff=pMy-pDb;
+    h+=`<div class="hint" style="margin:0 0 10px">两者都有的 ${paired.length} 条：豆瓣均分 <b>${pDb.toFixed(1)}</b>，我均分 <b>${pMy.toFixed(1)}</b>（${diff>=0?"我比豆瓣高":"我比豆瓣低"} ${Math.abs(diff).toFixed(1)} 分）。散点在对角线下方 = 我打得比豆瓣低。</div>`;
+    const W=420,H=300,P=34;
+    const X=v=>P+(v/10)*(W-P-14),Y=v=>H-P-(v/10)*(H-P-16);
+    let svg=`<svg class="st-scatter" viewBox="0 0 ${W} ${H}" role="img" aria-label="豆瓣评分与我的评分散点图">`;
+    for(const g of[0,2,4,6,8,10]){
+      svg+=`<line x1="${X(g)}" y1="${Y(0)}" x2="${X(g)}" y2="${Y(10)}" stroke="var(--line2)"/><line x1="${X(0)}" y1="${Y(g)}" x2="${X(10)}" y2="${Y(g)}" stroke="var(--line2)"/>`;
+      svg+=`<text x="${X(g)}" y="${H-P+16}" font-size="10" fill="var(--muted)" text-anchor="middle">${g}</text><text x="${P-6}" y="${Y(g)+3}" font-size="10" fill="var(--muted)" text-anchor="end">${g}</text>`;}
+    svg+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(10)}" y2="${Y(10)}" stroke="var(--gold)" stroke-dasharray="4 4"/>`;
+    for(const x of paired)
+      svg+=`<circle cx="${X(Number(x.douban_rating)).toFixed(1)}" cy="${Y(x.rating*2).toFixed(1)}" r="5" fill="var(--accent)" fill-opacity=".72"><title>《${esc(x.title)}》豆瓣 ${Number(x.douban_rating).toFixed(1)} · 我 ${x.rating} 星</title></circle>`;
+    svg+=`<text x="${W-14}" y="${H-4}" font-size="10.5" fill="var(--muted)" text-anchor="end">豆瓣评分 →</text>
+      <text x="4" y="12" font-size="10.5" fill="var(--muted)">我的评分（×2）↑</text></svg>`;
+    h+=svg;
+    const gaps=[...paired].sort((a,b)=>Math.abs(b.rating*2-Number(b.douban_rating))-Math.abs(a.rating*2-Number(a.douban_rating))).slice(0,5);
+    h+=`<h3 style="margin-top:14px">和豆瓣分歧最大</h3><ul class="st-list">${gaps.map((x,i)=>{
+      const d=x.rating*2-Number(x.douban_rating);
+      return `<li><span class="st-rank">${i+1}</span><span class="st-name">《${esc(x.title)}》</span>
+        <span class="st-meta">豆瓣 ${Number(x.douban_rating).toFixed(1)} · 我 ${x.rating} 星（${d>=0?"+":""}${d.toFixed(1)}）</span></li>`;}).join("")}</ul>`;
+  }else{
+    h+=`<div class="st-empty">还没有同时有豆瓣分和我的评分的条目。给看过的条目打上星，这里就会出现对比${dbAvg?`（目前豆瓣均分 ${dbAvg.toFixed(1)}，${doubanRated.length} 条）`:""}。</div>`;
+  }
+  h+=`</div>`;
+
+  const yeared=items.filter(x=>Number(x.year)>0);
+  if(yeared.length){
+    const decades={};
+    for(const x of yeared){const d=Math.floor(Number(x.year)/10)*10;decades[d]=(decades[d]||0)+1;}
+    const entries=Object.entries(decades).sort((a,b)=>a[0]-b[0]);
+    h+=`<div class="st-sec"><h3>作品年代 <span class="st-note">${yeared.length} 条有年份</span></h3>
+      ${entries.map(([d,n])=>stBar(d+" 年代",n,Math.max(...entries.map(v=>v[1])))).join("")}</div>`;
+  }
+
+  const earliest=withTs.length?fmtDate(withTs.map(x=>x.created_at).sort()[0]):"";
+  h+=`<div class="hint" style="margin-top:14px">统计口径：上架时间覆盖 ${withTs.length}/${items.length} 条${earliest?`，最早一条 ${earliest}`:""}${withTs.length<items.length?"；缺上架时间的老条目不计入按天/按月和近 30 天，新上架的都会自动记录":""}。统计只读现有数据，不会改动架子。</div>`;
+  box.innerHTML=h;
+}
+
 window.randomPick=()=>{
   const pool=items.filter(x=>x.status==="want");
   if(!pool.length){setStatus("想看清单是空的，先上架几条想看的吧。",true);return;}
