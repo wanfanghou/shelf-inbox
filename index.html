@@ -359,7 +359,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
 <div id="dropOverlay"><div class="drop-box">松手，设为海报</div></div>
 <script>
 // 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
-const BUILD_VERSION="20261214.2030";
+const BUILD_VERSION="20261214.2045";
 let updateBannerShown=false;
 async function checkForUpdate(){
   if(updateBannerShown)return;
@@ -456,21 +456,39 @@ function typoHTML(item){
   </div>`;
 }
 /* 海报显示：优先私有仓库里缓存的文件（带令牌拉取转 blob），其次远程链接，最后排版封面。
-   豆瓣图床防盗链实测（2026-12-14，p2597919477.jpg）：
-   img2/img3/img9 直连无 referer 返回 418、weserv 代理 404；
-   只有 img1.doubanio.com 可用——直连无 referer 200，weserv 代理 200 且带 CORS 头。
-   所以豆瓣海报先把图床主机名统一换成 img1，再走 weserv → 直连(no-referrer) → 原链接 的兜底链。 */
+   豆瓣图床防盗链实测（2026-12-14）：行为按图片不一致——
+   《活着》p2597919477 大图 img1 直连/weserv 均 200；
+   《满江红》p2887555071 大/中图 img1 直连 418、weserv 404，只有小图 s_ratio img1 直连 200
+   （270×380，带 CORS *，可 fetch 缓存）；带豆瓣 referer 时大图也 200，但浏览器设不了。
+   所以豆瓣海报统一换 img1 主机名，并按 大→中→小 逐级降级尝试，宁可小图也不要排版封面。 */
 function normalizePosterURL(url){
   if(!url)return "";
   return url.replace(/\/\/img\d+\.doubanio\.com\//,"//img1.doubanio.com/");
 }
+/* 豆瓣海报的尺寸变体：大→中→小（photo 的 *_ratio_poster、图书的 view/subject 路径） */
+function posterVariants(url){
+  const norm=normalizePosterURL(url);
+  if(!/doubanio\.com/.test(norm))return[norm];
+  const out=[];
+  if(/\/view\/photo\/[sml]_ratio_poster\//.test(norm))
+    for(const sz of["l_ratio_poster","m_ratio_poster","s_ratio_poster"])
+      out.push(norm.replace(/\/view\/photo\/[sml]_ratio_poster\//,"/view/photo/"+sz+"/"));
+  else if(/\/view\/subject\/[sml]\//.test(norm))
+    for(const sz of["l","m","s"])
+      out.push(norm.replace(/\/view\/subject\/[sml]\//,"/view/subject/"+sz+"/"));
+  else out.push(norm);
+  return[...new Set(out)];
+}
+function weservURL(u){return "https://images.weserv.nl/?url="+encodeURIComponent(u.replace(/^https?:\/\//,""));}
 function posterCandidates(url){
   if(!url)return[];
-  const norm=normalizePosterURL(url),out=[];
-  if(/doubanio\.com/.test(norm))
-    out.push("https://images.weserv.nl/?url="+encodeURIComponent(norm.replace(/^https?:\/\//,"")));
-  out.push(norm);
-  if(url!==norm)out.push(url);
+  const variants=posterVariants(url),out=[];
+  if(/doubanio\.com/.test(url)){
+    out.push(weservURL(variants[0]));      // 大图代理（有的图只有这条通）
+    out.push(...variants);                  // img1 直连 大→中→小（no-referrer）
+    for(const v of variants.slice(1))out.push(weservURL(v));
+  }else out.push(...variants);
+  if(!out.includes(url))out.push(url);
   return[...new Set(out)];
 }
 window.posterFallback=img=>{
@@ -523,14 +541,17 @@ async function fetchT(url,ms,opts){
   try{return await fetch(url,{...(opts||{}),signal:c.signal});}finally{clearTimeout(t);}
 }
 async function fetchImageBlob(url){
-  const norm=normalizePosterURL(url);
+  const variants=posterVariants(url);
+  const isDouban=/doubanio\.com/.test(url);
   const tries=[
-    ...(/doubanio\.com/.test(norm)?["https://images.weserv.nl/?url="+encodeURIComponent(norm.replace(/^https?:\/\//,""))]:[]),
-    norm,
-    ...(url!==norm?[url]:[]),
-    "https://api.allorigins.win/raw?url="+encodeURIComponent(norm),
-    "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(norm),
-    "https://corsproxy.io/?url="+encodeURIComponent(norm)];
+    ...(isDouban?[weservURL(variants[0])]:[]),
+    ...variants,                            // img1 直连带 CORS，大→中→小
+    ...(isDouban?variants.slice(1).map(weservURL):[]),
+    ...(url!==variants[0]?[url]:[]),
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(variants[0]),
+    "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(variants[0]),
+    "https://corsproxy.io/?url="+encodeURIComponent(variants[0]),
+    ...(variants.length>1?["https://api.allorigins.win/raw?url="+encodeURIComponent(variants[variants.length-1])]:[])];
   let lastErr=null;
   for(const u of tries){
     try{
@@ -1078,6 +1099,10 @@ function renderDetail(isRandom){
         <input type="date" id="dFinished" value="${x.finished_at?fmtDate(x.finished_at):""}">
       </div>
     </div>
+    <div class="field-label">海报</div>
+    <div class="hint" style="margin:0 0 8px">${x.poster_file?"海报已缓存进你的仓库，不怕原图失效。":x.poster_url?"海报还没缓存进仓库（豆瓣图床防盗链，正在按大→中→小图逐级重试；打开页面时也会自动补缓存）。如果一直是排版封面，点右边重试。":"还没有海报链接。可以粘贴豆瓣链接重新解析，或在下面粘贴图片链接 / 上传。"}
+      ${!x.poster_file?'<button class="btn-ghost" id="posterRetryBtn" onclick="retryPoster()" style="margin-left:8px;padding:4px 12px">重试抓海报</button>':""}
+    </div>
     <div class="field-label">换海报（粘贴图片链接，或上传）</div>
     <div class="row" style="margin-top:0">
       <input type="text" id="dPosterUrl" placeholder="海报图片链接" value="${esc(x.poster_url||"")}">
@@ -1113,6 +1138,31 @@ window.detailPosterFile=input=>{
   const f=input.files[0];
   if(f){detailPosterBlob=f;$("detailStatus").textContent="新海报已选好，点「保存」后存进仓库。";}
   input.value="";
+};
+window.retryPoster=async()=>{
+  const x=detailDraft;if(!x)return;
+  const btn=$("posterRetryBtn");if(btn)btn.disabled=true;
+  $("detailStatus").textContent="正在重新抓海报…";
+  try{
+    if(!x.poster_url&&x.source_url&&parseDoubanURL(x.source_url)){
+      const r=await parseDoubanLink(x.source_url);
+      if(r.poster_url)x.poster_url=r.poster_url;
+    }
+    if(!x.poster_url)throw new Error("没抓到海报链接，请手动粘贴图片链接或上传。");
+    x.poster_file="";
+    await cachePoster(x);
+    if(!x.poster_file)throw new Error("海报下载还是被豆瓣图床拦下了。可以手动上传一张海报，或稍后再试。");
+    const snapshot={poster_url:x.poster_url,poster_file:x.poster_file};
+    await persist("cache poster "+x.title,list=>{
+      const it=list.find(v=>v.id===x.id);if(!it)return null;
+      Object.assign(it,snapshot);return list;
+    });
+    render();renderDetail(false);
+    $("detailStatus").textContent="海报抓到了，已缓存进你的仓库。";
+  }catch(e){
+    $("detailStatus").textContent=e.message;
+    if(btn)btn.disabled=false;
+  }
 };
 window.closeDetail=()=>{
   $("modalBack").classList.add("hidden");
