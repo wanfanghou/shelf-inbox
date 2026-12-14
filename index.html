@@ -90,6 +90,17 @@ button:disabled{opacity:.45;cursor:default}
 .btn-plain:hover{color:var(--accent);background:var(--accent-soft)}
 #status{font-size:13px;color:var(--muted);margin-top:12px;min-height:18px}
 #status.err{color:var(--accent)}
+/* 后台上架队列（标配：提交即入队，不等完成就能提交下一条） */
+#queuePanel{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.queue-title{font-size:12px;color:var(--accent);letter-spacing:.32em;font-weight:600;margin-bottom:10px}
+.qjob{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;margin-bottom:8px;background:var(--card)}
+.qjob .qmain{flex:1;min-width:0}
+.qjob .qlabel{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qjob .qstatus{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5;word-break:break-word}
+.qjob.failed .qstatus{color:var(--accent)}
+.qbar{height:5px;border-radius:99px;background:var(--paper2);margin-top:8px;overflow:hidden}
+.qbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#c96a4a);transition:width .35s ease}
+.qjob .qbtns{flex:none;display:flex;gap:2px}
 .hidden{display:none!important}
 /* chips & tabs */
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -272,13 +283,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
     <div id="tab-link">
       <div class="row" style="margin-top:0">
         <input type="text" id="linkInput" placeholder="粘贴豆瓣链接，如 movie.douban.com/subject/1292365/">
-        <button class="btn-primary" id="linkBtn">解析</button>
+        <button class="btn-primary" id="linkBtn">上架</button>
       </div>
-      <div class="hint">支持豆瓣电影 / 图书 / 音乐条目链接（movie / book / music.douban.com），粘贴进来会自动解析标题、海报、导演作者、主演、类型和豆瓣评分，确认后点「上架」。在页面任意处粘贴豆瓣链接也可以。解析失败时切到「手动添加」自己填。</div>
+      <div class="field-label">状态（提交时选好，书 / 音乐自动对应想读 / 想听）</div>
+      <div class="seg" id="linkStatusSeg"></div>
+      <div class="hint">支持豆瓣电影 / 图书 / 音乐条目链接（movie / book / music.douban.com），一次粘贴多条链接也可以。点「上架」即加入后台队列，输入框立刻清空，可以马上粘贴下一条；解析标题、海报、导演作者、主演、类型和豆瓣评分都在后台逐个完成，不用等。上架后点条目即可改状态、评分和标题。解析失败的任务会在队列里显示，可重试，或切到「手动添加」自己填。</div>
     </div>
 
     <div id="tab-manual" class="hidden">
-      <div id="parsePreview" class="hint hidden" style="margin:0 0 14px"></div>
       <div class="two-col">
         <div>
           <div class="poster" id="manualPoster" style="max-width:150px"></div>
@@ -310,6 +322,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
       </div>
     </div>
     <div id="status"></div>
+    <div id="queuePanel" class="hidden"><div class="queue-title">后台上架队列</div><div id="queueList"></div></div>
   </div>
 
   <div class="card">
@@ -359,7 +372,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
 <div id="dropOverlay"><div class="drop-box">松手，设为海报</div></div>
 <script>
 // 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
-const BUILD_VERSION="20261214.2045";
+const BUILD_VERSION="20261214.2100";
 let updateBannerShown=false;
 async function checkForUpdate(){
   if(updateBannerShown)return;
@@ -601,27 +614,10 @@ async function cachePoster(item){
 }
 
 /* 已上架但海报没缓存进仓库的条目，后台逐个补缓存并刷新显示（老条目自动自愈，不用重新添加） */
-let healing=false;
-async function healPosters(){
-  if(healing||!token)return;
-  const todo=items.filter(x=>x.poster_url&&!x.poster_file);
-  if(!todo.length)return;
-  healing=true;
-  let healed=0;
-  for(const x of todo){
-    try{
-      const blob=await fetchImageBlob(x.poster_url);
-      const path=await uploadPosterFile(x.id,blob);
-      await persist("cache poster "+x.title,list=>{
-        const it=list.find(v=>v.id===x.id);
-        if(!it||it.poster_file)return null;
-        it.poster_file=path;return list;
-      });
-      healed++;
-    }catch(e){/* 这一条先留链接显示，下次打开再试 */}
-  }
-  healing=false;
-  if(healed)render();
+function healPosters(){
+  if(!token)return;
+  for(const x of items.filter(v=>v.poster_url&&!v.poster_file))
+    enqueueJob({kind:"heal",itemId:x.id,title:x.title},true);
 }
 
 /* ---------- 豆瓣链接解析 ----------
@@ -633,7 +629,7 @@ function parseDoubanURL(raw){
   if(!m)return null;
   let kind=m[1];
   if(!kind){
-    const host=(raw.match(/https?:\/\/([a-z]+)\.douban\.com/)||[])[1];
+    const host=(raw.match(/(?:https?:\/\/)?([a-z]+)\.douban\.com/)||[])[1];
     kind={movie:"movie",book:"book",music:"music"}[host]||"movie";
   }
   return{kind,id:m[2]};
@@ -741,38 +737,44 @@ async function parseDoubanLink(url){
   }catch(e){lastErr=e;}
   throw new Error("豆瓣解析失败（"+(lastErr?lastErr.message:"未知错误")+"）。可以稍后重试，或切到「手动添加」自己填标题和海报。");
 }
-let parsingLink=false;
-async function runParseLink(url){
-  url=(url||"").trim();
-  if(parsingLink)return;
-  if(!url){setStatus("先粘贴一个豆瓣条目链接。",true);return;}
-  if(!parseDoubanURL(url)){
+/* 链接提交：提交优先。状态在提交时选好（默认想看，选一次后续提交沿用，
+   方便批量上架同一状态的条目）；解析与海报缓存都在后台队列里做，
+   不再有「解析完等确认」的环节，队列永不卡在等用户上。 */
+let linkStatus="want";
+const LINK_STATUS_LABEL={want:"想看 · 想读 · 想听",doing:"在看 · 在读 · 在听",done:"看过 · 读过 · 听过"};
+function renderLinkStatusSeg(){
+  $("linkStatusSeg").innerHTML=["want","doing","done"].map(st=>
+    `<button class="${st===linkStatus?"on":""}" onclick="setLinkStatus('${st}')">${LINK_STATUS_LABEL[st]}</button>`).join("");
+}
+window.setLinkStatus=st=>{linkStatus=st;renderLinkStatusSeg();};
+function extractDoubanLinks(text){
+  const found=(text||"").match(/(?:https?:\/\/)?(?:[a-z]+\.)?douban\.com\/(?:(?:movie|book|music)\/)?subject\/\d+\/?/gi)||[];
+  const seen=new Set(),out=[];
+  for(const raw of found){
+    const ref=parseDoubanURL(raw);
+    if(!ref)continue;
+    const canonical=`https://${ref.kind}.douban.com/subject/${ref.id}/`;
+    if(seen.has(canonical))continue;
+    seen.add(canonical);
+    out.push({rawUrl:canonical,canonical,kind:ref.kind,doubanId:ref.id});
+  }
+  return out;
+}
+function submitLinks(){
+  const links=extractDoubanLinks($("linkInput").value);
+  if(!links.length){
     setStatus("这不是豆瓣条目链接。支持 movie / book / music.douban.com/subject/数字 这种链接；其他情况请用「手动添加」。",true);
     return;
   }
-  parsingLink=true;
-  $("linkBtn").disabled=true;
-  setStatus("正在解析豆瓣条目…");
-  try{
-    const r=await parseDoubanLink(url);
-    fillManualForm(r);
-    switchTab("manual");
-    const bits=[`《${r.title}》`];
-    if(r.douban_rating)bits.push("豆瓣 "+r.douban_rating.toFixed(1));
-    if(r.poster_url)bits.push("海报已抓到");
-    setStatus("解析好了："+bits.join(" · ")+"。确认状态后点「上架」。");
-    $("tab-manual").scrollIntoView({behavior:"smooth",block:"center"});
-  }catch(e){
-    setStatus(e.message,true);
-  }
-  parsingLink=false;
-  $("linkBtn").disabled=false;
+  // 立刻清空输入区，可以马上粘贴下一条；解析、海报、上架都在后台队列里逐个做
+  $("linkInput").value="";
+  for(const l of links)
+    enqueueJob({kind:"douban",...l,status:linkStatus,entryId:newId(),created_at:new Date().toISOString()});
+  if(links.length>1)setStatus(`已把 ${links.length} 条链接加入后台队列，可以继续粘贴下一批。`);
+  $("linkInput").focus();
 }
-$("linkBtn").onclick=()=>runParseLink($("linkInput").value);
-$("linkInput").addEventListener("keydown",e=>{if(e.key==="Enter")runParseLink($("linkInput").value);});
-$("linkInput").addEventListener("paste",()=>{
-  setTimeout(()=>{if(parseDoubanURL($("linkInput").value))runParseLink($("linkInput").value);},30);
-});
+$("linkBtn").onclick=submitLinks;
+$("linkInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitLinks();});
 
 /* ---------- 手动表单与上架 ---------- */
 let manualStatus="want",manualPosterBlob=null,manualExtra={};
@@ -789,24 +791,11 @@ function renderManualPoster(){
     (manualPosterBlob?`<img alt="" src="${URL.createObjectURL(manualPosterBlob)}" style="position:absolute;inset:0">`
       :url?posterImgHTML(url):"");
 }
-function fillManualForm(r){
-  manualExtra={original_title:r.original_title||"",summary:r.summary||"",genres:r.genres||[],source_name:r.source_name||"",cast:r.cast||[],douban_rating:r.douban_rating||null,douban_id:r.douban_id||""};
-  $("mTitle").value=r.title||"";
-  $("mType").value=r.type||"movie";
-  $("mYear").value=r.year||"";
-  $("mCreator").value=r.creator||"";
-  $("mPosterUrl").value=r.poster_url||"";
-  $("mSourceUrl").value=r.source_url||"";
-  $("mSummary").value=r.summary||"";
+function resetManualForm(){
+  manualExtra={};
+  $("mTitle").value="";$("mYear").value="";$("mCreator").value="";
+  $("mPosterUrl").value="";$("mSourceUrl").value="";$("mSummary").value="";
   manualPosterBlob=null;
-  manualStatus="want";
-  const pv=$("parsePreview");
-  const pvBits=[];
-  if(manualExtra.douban_rating)pvBits.push("豆瓣评分 "+Number(manualExtra.douban_rating).toFixed(1));
-  if(manualExtra.cast&&manualExtra.cast.length)pvBits.push("主演 "+manualExtra.cast.join("、"));
-  if(manualExtra.genres&&manualExtra.genres.length)pvBits.push(manualExtra.genres.join(" / "));
-  pv.textContent=pvBits.join("　·　");
-  pv.classList.toggle("hidden",!pvBits.length);
   renderManualStatusSeg();renderManualPoster();
 }
 ["mTitle","mCreator","mYear","mPosterUrl"].forEach(id=>$(id).addEventListener("input",renderManualPoster));
@@ -838,7 +827,8 @@ document.addEventListener("paste",e=>{
       e.preventDefault();
       $("linkInput").value=text;
       switchTab("link");
-      runParseLink(text);
+      setStatus("链接已粘贴，选好状态点「上架」即加入后台队列。");
+      $("linkInput").focus();
       return;
     }
   }
@@ -849,12 +839,11 @@ document.addEventListener("paste",e=>{
   manualPosterBlob=f;renderManualPoster();setStatus("海报已粘贴，上架时存进你的仓库。");
 });
 function sameItem(a,b){
+  if(a.douban_id&&b.douban_id&&String(a.douban_id)===String(b.douban_id))return true;
   if(a.source_url&&b.source_url&&a.source_url===b.source_url)return true;
   return a.type===b.type&&a.title.toLowerCase()===b.title.toLowerCase()&&(!a.year||!b.year||a.year===b.year);
 }
-let adding=false;
-$("manualAddBtn").onclick=async()=>{
-  if(adding)return;
+$("manualAddBtn").onclick=()=>{
   const title=$("mTitle").value.trim();
   if(!title){setStatus("先填标题。",true);return;}
   const item={
@@ -871,31 +860,242 @@ $("manualAddBtn").onclick=async()=>{
     created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
     finished_at:manualStatus==="done"?new Date().toISOString():""
   };
-  if(items.some(x=>sameItem(x,item))){setStatus("架子上已经有这一条了，不重复上架。",true);return;}
-  adding=true;$("manualAddBtn").disabled=true;
-  setStatus("上架中，正在缓存海报…");
-  try{
-    if(manualPosterBlob){
-      try{item.poster_file=await uploadPosterFile(item.id,manualPosterBlob);}
-      catch(e){setStatus("海报上传失败，先用链接海报上架："+e.message,true);}
-    }else{
-      await cachePoster(item);
-    }
-    let outcome="added";
-    await persist("add "+item.title,list=>{
-      if(list.some(x=>sameItem(x,item))){outcome="duplicate";return null;}
-      if(!list.some(x=>x.id===item.id))list.push(item);
-      return list;
-    });
-    if(outcome==="duplicate")setStatus("架子上已经有这一条了，不重复上架。",true);
-    else{
-      setStatus(`《${item.title}》上架了${item.poster_file?"，海报已缓存进你的仓库":item.poster_url?"（海报只存了链接）":""}。`);
-      fillManualForm({type:item.type,title:"",creator:"",year:null,poster_url:"",summary:"",source_url:"",source_name:""});
-      render();
-    }
-  }catch(e){setStatus(e.message,true);}
-  adding=false;$("manualAddBtn").disabled=false;
+  const posterBlob=manualPosterBlob;
+  // 立刻清空表单（类型和状态保留，方便连着加），海报上传/缓存和写入在后台队列里做
+  resetManualForm();
+  enqueueJob({kind:"manual",item,posterBlob});
+  $("mTitle").focus();
 };
+
+/* ---------- 上架：后台任务队列（标配，2026-12-14 用户规则） ----------
+   提交即入队、输入区立刻清空，可以马上提交下一条，不用等上一条解析/上架完；
+   队列逐个串行处理（豆瓣解析→海报抓取缓存→写入），写入仍走 persist 的串行队列防 409。
+   待处理任务存 IndexedDB（含手动海报 blob），刷新/关页面后回来会继续；
+   去重在写入时按来源链接/类型+标题+年份做，重复提交显示已存在并尽量补海报，重复执行安全。 */
+const jobs=[];let jobSeq=0,queueRunning=false;
+function jobLabel(job){
+  const p=job.payload;
+  if(p.title)return `《${p.title}》`;
+  if(p.kind==="manual")return `《${p.item.title}》`;
+  if(p.kind==="heal")return `补缓存海报《${p.title||""}》`;
+  return "豆瓣条目 "+p.canonical.replace("https://","");
+}
+function jobTotal(payload){return payload.kind==="douban"?3:2;}
+function enqueueJob(payload,silent){
+  if(payload.kind==="heal"&&jobs.some(j=>(j.status==="queued"||j.status==="processing")&&j.payload.kind==="heal"&&j.payload.itemId===payload.itemId))return null;
+  const job={id:"job"+Date.now().toString(36)+(jobSeq++),payload,status:"queued",
+    done:0,total:jobTotal(payload),message:"排队中",summary:"",error:"",
+    cancelRequested:false,created:Date.now()};
+  jobs.push(job);
+  idbPut(job).catch(()=>{});
+  renderQueue();
+  if(!silent)setStatus("已加入后台队列，可以继续提交下一条。");
+  processQueue();
+  return job;
+}
+async function processQueue(){
+  if(queueRunning)return;
+  queueRunning=true;
+  try{
+    for(;;){
+      const job=jobs.find(j=>j.status==="queued");
+      if(!job)break;
+      job.status="processing";job.message="处理中…";renderQueue();
+      try{
+        if(job.payload.kind==="douban")await runDoubanJob(job);
+        else if(job.payload.kind==="heal")await runHealJob(job);
+        else await runManualJob(job);
+        if(job.cancelRequested){job.status="cancelled";job.message="已停止"+(job.summary?" · "+job.summary:"");}
+        else{job.status="done";job.done=job.total;job.message=job.summary||"上架好了。";}
+        idbDelete(job.id).catch(()=>{});
+        setTimeout(()=>{const i=jobs.indexOf(job);if(i>=0&&job.status==="done"){jobs.splice(i,1);renderQueue();}},job.payload.kind==="heal"?8000:25000);
+      }catch(e){
+        job.status="failed";job.error=e.message||String(e);
+        job.message="失败："+job.error;
+        idbPut(job).catch(()=>{});
+      }
+      renderQueue();
+    }
+  }finally{
+    queueRunning=false;renderQueue();
+  }
+}
+/* 把条目写进架子（幂等）：同 id 已在架上=重试已完成；同条目已存在=不重复上架，
+   但若已有条目缺海报缓存而这次抓到了，就把海报补上。 */
+async function shelveItem(job,item){
+  let outcome="added";
+  await persist("add "+item.title,list=>{
+    outcome="added";
+    if(list.some(x=>x.id===item.id)){outcome="duplicate";return null;}
+    const exist=list.find(x=>sameItem(x,item));
+    if(exist){
+      if(!exist.poster_file&&item.poster_file){
+        exist.poster_file=item.poster_file;
+        if(!exist.poster_url)exist.poster_url=item.poster_url;
+        outcome="filled";return list;
+      }
+      outcome="duplicate";return null;
+    }
+    list.push(item);
+    return list;
+  });
+  render();
+  const posterNote=item.poster_file?"，海报已缓存进你的仓库":item.poster_url?"（海报只存了链接）":"（无海报，排版封面）";
+  job.summary=outcome==="duplicate"?`《${item.title}》架子上已经有了，不重复上架。`
+    :outcome==="filled"?`《${item.title}》架子上已经有了，已把海报补上。`
+    :`《${item.title}》上架了 · ${statusLabel(item)}${posterNote}。`;
+}
+async function runDoubanJob(job){
+  const p=job.payload;
+  // 架子上已有且海报齐全：不用再解析一遍
+  const existing=items.find(x=>x.source_url===p.canonical||(x.douban_id&&x.douban_id===p.doubanId));
+  if(existing&&existing.poster_file){
+    p.title=existing.title;
+    job.summary=`《${existing.title}》架子上已经有了，不重复上架。`;
+    return;
+  }
+  job.message="正在解析豆瓣条目…";renderQueue();
+  const r=await parseDoubanLink(p.canonical);
+  p.title=r.title;idbPut(job).catch(()=>{});
+  job.done=1;renderQueue();
+  if(job.cancelRequested){job.summary=`《${r.title}》未上架。`;return;}
+  const item={
+    id:p.entryId,type:r.type,title:r.title,
+    original_title:r.original_title||"",creator:r.creator||"",year:r.year||null,
+    poster_url:r.poster_url||"",poster_file:"",
+    source_url:r.source_url||p.canonical,source_name:r.source_name||"豆瓣",
+    summary:r.summary||"",genres:r.genres||[],cast:r.cast||[],
+    douban_rating:r.douban_rating||null,douban_id:r.douban_id||p.doubanId,
+    status:p.status,rating:0,review:"",season:1,episode:0,
+    created_at:p.created_at,updated_at:new Date().toISOString(),
+    finished_at:p.status==="done"?new Date().toISOString():""
+  };
+  job.message=`《${item.title}》抓海报并缓存中…`;renderQueue();
+  await cachePoster(item);
+  job.done=2;renderQueue();
+  if(job.cancelRequested){job.summary=`《${item.title}》未上架。`;return;}
+  job.message=`《${item.title}》上架写入中…`;renderQueue();
+  await shelveItem(job,item);
+}
+async function runManualJob(job){
+  const p=job.payload,item={...p.item};
+  job.message=`《${item.title}》处理海报中…`;renderQueue();
+  if(p.posterBlob){
+    try{item.poster_file=await uploadPosterFile(item.id,p.posterBlob);}
+    catch(e){/* 海报上传失败不阻塞上架，留链接/排版封面 */}
+  }else{
+    await cachePoster(item);
+  }
+  job.done=1;renderQueue();
+  if(job.cancelRequested){job.summary=`《${item.title}》未上架。`;return;}
+  job.message=`《${item.title}》上架写入中…`;renderQueue();
+  await shelveItem(job,item);
+}
+async function runHealJob(job){
+  const p=job.payload;
+  const x=items.find(v=>v.id===p.itemId);
+  if(!x){job.summary="条目已不在架子上，跳过。";return;}
+  if(x.poster_file&&!p.force){job.summary=`《${x.title}》海报已缓存。`;return;}
+  job.message=`《${x.title}》抓海报中…`;renderQueue();
+  let posterUrl=x.poster_url||"";
+  if((!posterUrl||p.force)&&x.source_url&&parseDoubanURL(x.source_url)){
+    try{const r=await parseDoubanLink(x.source_url);if(r.poster_url)posterUrl=r.poster_url;}catch(e){}
+  }
+  if(!posterUrl)throw new Error("没抓到海报链接，请在详情里手动粘贴图片链接或上传。");
+  if(job.cancelRequested)return;
+  const blob=await fetchImageBlob(posterUrl);
+  const path=await uploadPosterFile(x.id,blob);
+  job.done=1;job.message=`《${x.title}》海报写入中…`;renderQueue();
+  await persist("cache poster "+x.title,list=>{
+    const it=list.find(v=>v.id===x.id);if(!it)return null;
+    it.poster_url=posterUrl;it.poster_file=path;return list;
+  });
+  render();
+  if(detailId===x.id&&detailDraft){detailDraft.poster_url=posterUrl;detailDraft.poster_file=path;renderDetail(false);}
+  job.summary=`《${x.title}》海报已缓存进你的仓库。`;
+}
+function renderQueue(){
+  const panel=$("queuePanel"),list=$("queueList");
+  if(!jobs.length){panel.classList.add("hidden");list.innerHTML="";return;}
+  panel.classList.remove("hidden");
+  const icon={queued:"排队中",processing:"处理中",done:"已完成",failed:"失败",cancelled:"已停止"};
+  list.innerHTML=jobs.map(job=>{
+    const pct=job.total?Math.round(job.done/job.total*100):(job.status==="done"?100:0);
+    let btns="";
+    if(job.status==="queued")btns=`<button class="btn-plain" data-qact="cancel" data-qid="${job.id}">取消</button>`;
+    else if(job.status==="processing")btns=`<button class="btn-plain" data-qact="cancel" data-qid="${job.id}">停止</button>`;
+    else if(job.status==="failed")btns=`<button class="btn-plain" data-qact="retry" data-qid="${job.id}">重试</button><button class="btn-plain" data-qact="dismiss" data-qid="${job.id}">移除</button>`;
+    else btns=`<button class="btn-plain" data-qact="dismiss" data-qid="${job.id}">移除</button>`;
+    return `<div class="qjob ${job.status}"><div class="qmain">
+      <div class="qlabel">${esc(jobLabel(job))}</div>
+      <div class="qstatus">${icon[job.status]} · ${esc(job.message)}</div>
+      <div class="qbar"><i style="width:${pct}%"></i></div></div>
+      <div class="qbtns">${btns}</div></div>`;
+  }).join("");
+}
+$("queueList").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-qact]");if(!btn)return;
+  const job=jobs.find(j=>j.id===btn.dataset.qid);if(!job)return;
+  const act=btn.dataset.qact;
+  if(act==="cancel"){
+    if(job.status==="queued"){jobs.splice(jobs.indexOf(job),1);idbDelete(job.id).catch(()=>{});}
+    else if(job.status==="processing"){job.cancelRequested=true;job.message="正在停止（当前步骤完成即停）…";}
+  }else if(act==="retry"){
+    job.status="queued";job.done=0;job.error="";job.summary="";job.cancelRequested=false;job.message="排队中";
+    idbPut(job).catch(()=>{});processQueue();
+  }else if(act==="dismiss"){
+    jobs.splice(jobs.indexOf(job),1);idbDelete(job.id).catch(()=>{});
+  }
+  renderQueue();
+});
+window.addEventListener("beforeunload",e=>{
+  if(jobs.some(j=>j.status==="queued"||j.status==="processing")){
+    e.preventDefault();e.returnValue="还有条目在后台上架队列里，关掉页面后回来会自动继续。";
+  }
+});
+/* IndexedDB 持久化待处理任务（链接描述 + 手动条目 + 海报 blob） */
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    if(!window.indexedDB)return rej(new Error("no indexedDB"));
+    const req=indexedDB.open("shelf-inbox-queue",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("jobs",{keyPath:"id"});
+    req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);
+  });
+}
+async function idbPut(job){
+  const db=await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("jobs","readwrite");
+    tx.objectStore("jobs").put({id:job.id,payload:job.payload,created:job.created});
+    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
+  });
+}
+async function idbDelete(id){
+  const db=await idbOpen();
+  return new Promise((res,rej)=>{
+    const tx=db.transaction("jobs","readwrite");
+    tx.objectStore("jobs").delete(id);
+    tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);
+  });
+}
+async function restoreQueue(){
+  try{
+    const db=await idbOpen();
+    const rows=await new Promise((res,rej)=>{
+      const req=db.transaction("jobs").objectStore("jobs").getAll();
+      req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error);
+    });
+    rows.sort((a,b)=>(a.created||0)-(b.created||0));
+    for(const row of rows){
+      jobs.push({id:row.id,payload:row.payload,status:"queued",done:0,
+        total:jobTotal(row.payload),
+        message:"排队中（上次未处理完，自动继续）",summary:"",error:"",
+        cancelRequested:false,created:row.created});
+    }
+    if(rows.length){renderQueue();processQueue();}
+    return rows.length;
+  }catch(e){return 0;/* IndexedDB 不可用：队列只在本次页面会话内 */}
+}
 
 /* ---------- 架子渲染、筛选、统计 ---------- */
 let filterType="all",filterStatus="all";
@@ -1000,7 +1200,7 @@ function render(){
   const list=filteredItems();
   $("count").textContent="· "+items.length+" 条";
   const emptyHTML=!items.length
-    ?`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方粘贴豆瓣链接，解析后上架。</div>`
+    ?`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方粘贴豆瓣链接，点「上架」后台解析上架。</div>`
     :(!list.length?`<div class="empty" style="grid-column:1/-1">没有符合筛选的条目。</div>`:"");
   if(emptyHTML){$("wall").innerHTML=emptyHTML;$("shelfView").innerHTML=emptyHTML;return;}
   if(viewMode==="shelf"){renderShelf(list);return;}
@@ -1139,30 +1339,10 @@ window.detailPosterFile=input=>{
   if(f){detailPosterBlob=f;$("detailStatus").textContent="新海报已选好，点「保存」后存进仓库。";}
   input.value="";
 };
-window.retryPoster=async()=>{
+window.retryPoster=()=>{
   const x=detailDraft;if(!x)return;
-  const btn=$("posterRetryBtn");if(btn)btn.disabled=true;
-  $("detailStatus").textContent="正在重新抓海报…";
-  try{
-    if(!x.poster_url&&x.source_url&&parseDoubanURL(x.source_url)){
-      const r=await parseDoubanLink(x.source_url);
-      if(r.poster_url)x.poster_url=r.poster_url;
-    }
-    if(!x.poster_url)throw new Error("没抓到海报链接，请手动粘贴图片链接或上传。");
-    x.poster_file="";
-    await cachePoster(x);
-    if(!x.poster_file)throw new Error("海报下载还是被豆瓣图床拦下了。可以手动上传一张海报，或稍后再试。");
-    const snapshot={poster_url:x.poster_url,poster_file:x.poster_file};
-    await persist("cache poster "+x.title,list=>{
-      const it=list.find(v=>v.id===x.id);if(!it)return null;
-      Object.assign(it,snapshot);return list;
-    });
-    render();renderDetail(false);
-    $("detailStatus").textContent="海报抓到了，已缓存进你的仓库。";
-  }catch(e){
-    $("detailStatus").textContent=e.message;
-    if(btn)btn.disabled=false;
-  }
+  enqueueJob({kind:"heal",itemId:x.id,title:x.title,force:true});
+  $("detailStatus").textContent="已加入后台队列抓海报，抓到后这里会自动刷新；可以先关掉详情继续提交别的。";
 };
 window.closeDetail=()=>{
   $("modalBack").classList.add("hidden");
@@ -1262,8 +1442,8 @@ $("connectBtn").onclick=async()=>{
 function start(){
   $("setup").classList.add("hidden");
   $("app").classList.remove("hidden");
-  renderManualStatusSeg();renderManualPoster();render();
-  healPosters();
+  renderLinkStatusSeg();renderManualStatusSeg();renderManualPoster();render();
+  restoreQueue().then(()=>healPosters());
 }
 (async()=>{
   if(!token){$("setup").classList.remove("hidden");return;}
