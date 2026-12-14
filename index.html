@@ -142,13 +142,6 @@ button:disabled{opacity:.45;cursor:default}
 .p-meta{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-stars{color:var(--gold);font-size:13px;letter-spacing:2px;margin-top:2px;min-height:17px}
 .p-stars .off{color:var(--line)}
-/* search results */
-#results{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-top:16px}
-@media (min-width:640px){#results{grid-template-columns:repeat(4,1fr)}}
-.result{cursor:pointer;text-align:left;background:none;padding:0;border-radius:10px}
-.result .poster{box-shadow:0 8px 20px -12px rgba(60,44,24,.4)}
-.result .src{font-size:11px;color:var(--accent);letter-spacing:.05em;margin-top:2px}
-.result .on-shelf{position:absolute;inset:0;background:rgba(43,38,32,.55);color:#fdf3e7;display:grid;place-items:center;font-size:14px;letter-spacing:.2em;font-family:var(--serif)}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:10px}
 .hint a{color:var(--accent)}
 /* filter bar */
@@ -240,35 +233,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
 
   <div class="card">
     <div class="tabs" id="addTabs">
-      <button data-tab="search" class="on">搜索添加</button>
-      <button data-tab="link">粘贴链接</button>
+      <button data-tab="link" class="on">粘贴豆瓣链接</button>
       <button data-tab="manual">手动添加</button>
     </div>
 
-    <div id="tab-search">
-      <div class="chips" id="searchTypeChips" style="margin-bottom:12px">
-        <button class="chip on" data-stype="all">全部</button>
-        <button class="chip" data-stype="book">书</button>
-        <button class="chip" data-stype="movie">电影</button>
-        <button class="chip" data-stype="tv">电视剧</button>
-      </div>
+    <div id="tab-link">
       <div class="row" style="margin-top:0">
-        <input type="search" id="searchQuery" placeholder="搜书名、片名、剧名，如：活着 / 霸王别姬 / 漫长的季节">
-        <button class="btn-primary" id="searchBtn">搜索</button>
-      </div>
-      <div id="results"></div>
-      <div class="hint" id="searchHint">海报与资料来自公开数据库：电视剧 TVMaze、电影 iTunes 与维基百科、书 Open Library 与 iTunes。点任意结果即可上架；中文冷门作品可能搜不到，改用「粘贴链接」贴豆瓣页，或手动添加并上传海报。</div>
-    </div>
-
-    <div id="tab-link" class="hidden">
-      <div class="row" style="margin-top:0">
-        <input type="text" id="linkInput" placeholder="粘贴豆瓣条目链接，或其他书/影/剧页面链接">
+        <input type="text" id="linkInput" placeholder="粘贴豆瓣链接，如 movie.douban.com/subject/1292365/">
         <button class="btn-primary" id="linkBtn">解析</button>
       </div>
-      <div class="hint">会抓取标题与海报（og:image）填进手动表单，确认无误后点「上架」。豆瓣等站点偶尔拦截抓取，失败时手动填标题、海报链接即可。</div>
+      <div class="hint">支持豆瓣电影 / 图书 / 音乐条目链接（movie / book / music.douban.com），粘贴进来会自动解析标题、海报、导演作者、主演、类型和豆瓣评分，确认后点「上架」。在页面任意处粘贴豆瓣链接也可以。解析失败时切到「手动添加」自己填。</div>
     </div>
 
     <div id="tab-manual" class="hidden">
+      <div id="parsePreview" class="hint hidden" style="margin:0 0 14px"></div>
       <div class="two-col">
         <div>
           <div class="poster" id="manualPoster" style="max-width:150px"></div>
@@ -285,6 +263,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
               <option value="movie">电影</option>
               <option value="tv">电视剧</option>
               <option value="book">书</option>
+              <option value="music">音乐</option>
             </select>
             <input type="number" id="mYear" placeholder="年份" style="flex:1">
           </div>
@@ -309,12 +288,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
         <button class="chip" data-type="book">书</button>
         <button class="chip" data-type="movie">电影</button>
         <button class="chip" data-type="tv">电视剧</button>
+        <button class="chip" data-type="music">音乐</button>
       </div>
       <div class="chips" id="statusChips">
         <button class="chip on" data-status="all">全部状态</button>
-        <button class="chip" data-status="want">想看 · 想读</button>
-        <button class="chip" data-status="doing">在看 · 在读</button>
-        <button class="chip" data-status="done">看过 · 读过</button>
+        <button class="chip" data-status="want">想看 · 想读 · 想听</button>
+        <button class="chip" data-status="doing">在看 · 在读 · 在听</button>
+        <button class="chip" data-status="done">看过 · 读过 · 听过</button>
       </div>
       <div class="row">
         <input type="search" id="filterQuery" placeholder="在架子上搜索标题、作者、导演、短评…">
@@ -334,7 +314,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
     </div>
   </div>
 </div>
-<footer>书 影 音 架<br>海报来源：TVMaze · iTunes · Open Library · 维基百科</footer>
+<footer>书 影 音 架<br>资料与海报来自豆瓣条目解析</footer>
 </div>
 
 <div id="modalBack" class="modal-back hidden"></div>
@@ -342,7 +322,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.14em;
 <div id="dropOverlay"><div class="drop-box">松手，设为海报</div></div>
 <script>
 // 每次部署新版时，必须同时更新这里的 BUILD_VERSION 和仓库根目录的 version.json（两者保持一致）。
-const BUILD_VERSION="20261214.1900";
+const BUILD_VERSION="20261214.2015";
 let updateBannerShown=false;
 async function checkForUpdate(){
   if(updateBannerShown)return;
@@ -414,11 +394,12 @@ function newId(){return Date.now().toString(36)+Math.random().toString(36).slice
 function fmtDate(iso){if(!iso)return"";const d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 /* ---------- 类型与状态 ---------- */
-const TYPE_LABEL={book:"书",movie:"电影",tv:"电视剧"};
+const TYPE_LABEL={book:"书",movie:"电影",tv:"电视剧",music:"音乐"};
 const STATUS_LABEL={
   book:{want:"想读",doing:"在读",done:"读过"},
   movie:{want:"想看",doing:"在看",done:"看过"},
-  tv:{want:"想看",doing:"在看",done:"看过"}
+  tv:{want:"想看",doing:"在看",done:"看过"},
+  music:{want:"想听",doing:"在听",done:"听过"}
 };
 function statusLabel(item){return (STATUS_LABEL[item.type]||STATUS_LABEL.movie)[item.status]||item.status;}
 function starsHTML(rating){
@@ -471,6 +452,7 @@ async function fetchT(url,ms,opts){
 }
 async function fetchImageBlob(url){
   const tries=[url,
+    ...( /doubanio\.com/.test(url)?["https://images.weserv.nl/?url="+encodeURIComponent(url.replace(/^https?:\/\//,""))]:[]),
     "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
     "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(url),
     "https://corsproxy.io/?url="+encodeURIComponent(url)];
@@ -522,150 +504,41 @@ async function cachePoster(item){
   return item;
 }
 
-/* ---------- 搜索数据源（全部无密钥） ---------- */
-function stripHTML(s){const d=document.createElement("div");d.innerHTML=s||"";return d.textContent.replace(/\s+/g," ").trim();}
-function itunesArtwork(u){return (u||"").replace(/\/\d+x\d+bb\./,"/600x900bb.");}
-async function searchTVMaze(q){
-  const r=await fetchT("https://api.tvmaze.com/search/shows?q="+encodeURIComponent(q),9000);
-  if(!r.ok)throw new Error("TVMaze "+r.status);
-  const data=await r.json();
-  return data.slice(0,12).map(({show})=>({
-    type:"tv",title:show.name,original_title:"",creator:(show.network?.name||show.webChannel?.name||""),
-    year:show.premiered?Number(show.premiered.slice(0,4)):null,
-    poster_url:show.image?.original||show.image?.medium||"",
-    summary:stripHTML(show.summary).slice(0,400),
-    genres:show.genres||[],source_url:show.url||"",source_name:"TVMaze"
-  }));
+/* ---------- 豆瓣链接解析 ----------
+   主路径：豆瓣移动版 rexxar 接口 + JSONP（script 标签加载，绕开 CORS），
+   数据最全：标题/原名/年份/导演作者/主演/类型/豆瓣评分/简介/海报。
+   兜底：CORS 代理链抓 rexxar JSON，再兜底抓移动版页面 og 标签。 */
+function parseDoubanURL(raw){
+  const m=(raw||"").match(/douban\.com\/(?:(movie|book|music)\/)?subject\/(\d+)/);
+  if(!m)return null;
+  let kind=m[1];
+  if(!kind){
+    const host=(raw.match(/https?:\/\/([a-z]+)\.douban\.com/)||[])[1];
+    kind={movie:"movie",book:"book",music:"music"}[host]||"movie";
+  }
+  return{kind,id:m[2]};
 }
-async function searchITunes(q,media,entity,country,type){
-  const url=`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=${media}&entity=${entity}&country=${country}&limit=12`;
-  const r=await fetchT(url,9000);
-  if(!r.ok)throw new Error("iTunes "+r.status);
-  const data=await r.json();
-  return (data.results||[]).map(x=>({
-    type,
-    title:x.trackName||x.collectionName||"",
-    original_title:"",
-    creator:x.artistName||"",
-    year:x.releaseDate?Number(x.releaseDate.slice(0,4)):null,
-    poster_url:itunesArtwork(x.artworkUrl100||x.artworkUrl60||""),
-    summary:(x.longDescription||x.description||"").slice(0,400),
-    genres:x.primaryGenreName?[x.primaryGenreName]:(x.genres||[]),
-    source_url:x.trackViewUrl||x.collectionViewUrl||"",source_name:"iTunes",
-    _key:"itunes-"+(x.trackId||x.collectionId||x.trackName)
-  })).filter(x=>x.title);
+function upgradeDoubanPoster(u){
+  if(!u)return "";
+  return u
+    .replace("/view/photo/s_ratio_poster/","/view/photo/l_ratio_poster/")
+    .replace("/view/photo/m_ratio_poster/","/view/photo/l_ratio_poster/")
+    .replace("/view/subject/s/public/","/view/subject/l/public/")
+    .replace("/view/subject/m/public/","/view/subject/l/public/");
 }
-async function searchOpenLibrary(q){
-  const fields="title,author_name,first_publish_year,cover_i,key,subject";
-  const r=await fetchT(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12&fields=${fields}`,10000);
-  if(!r.ok)throw new Error("Open Library "+r.status);
-  const data=await r.json();
-  return (data.docs||[]).map(d=>({
-    type:"book",title:d.title||"",original_title:"",
-    creator:(d.author_name||[]).join("、"),
-    year:d.first_publish_year||null,
-    poster_url:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:"",
-    summary:"",genres:(d.subject||[]).slice(0,3),
-    source_url:d.key?("https://openlibrary.org"+d.key):"",source_name:"Open Library"
-  })).filter(x=>x.title);
-}
-async function searchGoogleBooks(q){
-  // 无密钥配额在 2026 年基本为零，尽力尝试，失败静默
-  const r=await fetchT(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=10&printType=books`,8000);
-  if(!r.ok)throw new Error("Google Books "+r.status);
-  const data=await r.json();
-  return (data.items||[]).map(it=>{
-    const v=it.volumeInfo||{};
-    let poster=(v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||"").replace(/^http:/,"https:");
-    if(poster)poster=poster.replace(/([?&])zoom=\d+/,"$1zoom=2");
-    return{
-      type:"book",title:v.title||"",original_title:v.subtitle||"",
-      creator:(v.authors||[]).join("、"),
-      year:v.publishedDate?Number(v.publishedDate.slice(0,4)):null,
-      poster_url:poster,summary:(v.description||"").slice(0,400),
-      genres:v.categories||[],source_url:v.infoLink||"",source_name:"Google Books"
-    };
-  }).filter(x=>x.title);
-}
-async function searchWikipedia(q,lang,type){
-  const params=new URLSearchParams({
-    action:"query",format:"json",origin:"*",generator:"search",
-    gsrsearch:q,gsrnamespace:"0",gsrlimit:"8",
-    prop:"pageimages|extracts|info",piprop:"thumbnail",pithumbsize:"600",
-    exintro:"1",explaintext:"1",exchars:"220",inprop:"url"
+function jsonp(url,ms){
+  return new Promise((resolve,reject)=>{
+    const cb="__douban_cb_"+Math.random().toString(36).slice(2,9);
+    const script=document.createElement("script");
+    const timer=setTimeout(()=>{cleanup();reject(new Error("豆瓣接口超时"));},ms||12000);
+    function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}
+    window[cb]=data=>{cleanup();resolve(data);};
+    script.onerror=()=>{cleanup();reject(new Error("豆瓣接口加载失败"));};
+    script.src=url+(url.includes("?")?"&":"?")+"callback="+cb;
+    document.head.appendChild(script);
   });
-  const r=await fetchT(`https://${lang}.wikipedia.org/w/api.php?${params}`,9000);
-  if(!r.ok)throw new Error("Wikipedia "+r.status);
-  const data=await r.json();
-  const pages=Object.values(data.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
-  return pages.filter(p=>p.thumbnail?.source).map(p=>({
-    type,title:p.title,original_title:"",creator:"",
-    year:(()=>{const m=(p.extract||"").match(/(19|20)\d{2}/);return m?Number(m[0]):null;})(),
-    poster_url:p.thumbnail.source,
-    summary:(p.extract||"").slice(0,400),genres:[],
-    source_url:p.fullurl||"",source_name:lang==="zh"?"中文维基":"Wikipedia"
-  }));
 }
-let searchType="all",searchSeq=0,lastResults=[];
-async function runSearch(){
-  const q=$("searchQuery").value.trim();
-  if(!q){setStatus("先输入书名、片名或剧名。",true);return;}
-  const seq=++searchSeq;
-  $("searchBtn").disabled=true;
-  $("results").innerHTML="";
-  setStatus("正在各数据库里找海报…");
-  const jobs=[];
-  const want=t=>searchType==="all"||searchType===t;
-  if(want("tv"))jobs.push(searchTVMaze(q),searchITunes(q,"tvShow","tvSeason","CN","tv"));
-  if(want("movie"))jobs.push(
-    searchITunes(q,"movie","movie","CN","movie"),
-    searchITunes(q,"movie","movie","US","movie"),
-    searchWikipedia(q,"zh","movie"),
-    searchWikipedia(q,"en","movie"));
-  if(want("book"))jobs.push(
-    searchOpenLibrary(q),
-    searchITunes(q,"ebook","ebook","CN","book"),
-    searchGoogleBooks(q),
-    searchWikipedia(q,"zh","book"));
-  const settled=await Promise.allSettled(jobs);
-  if(seq!==searchSeq)return;
-  $("searchBtn").disabled=false;
-  let all=[];
-  for(const s of settled)if(s.status==="fulfilled")all.push(...s.value);
-  // 去重：同类型+标题+年份；有海报的排前面
-  const seen=new Map();
-  for(const r of all){
-    const key=r._key||(r.type+"|"+r.title.toLowerCase()+"|"+(r.year||""));
-    const old=seen.get(key);
-    if(!old||(!old.poster_url&&r.poster_url))seen.set(key,r);
-  }
-  lastResults=[...seen.values()].sort((a,b)=>(b.poster_url?1:0)-(a.poster_url?1:0)).slice(0,24);
-  if(!lastResults.length){
-    setStatus("没搜到。可以换个名字（试试原名/英文名），或粘贴豆瓣链接、手动添加并上传海报。",true);
-    return;
-  }
-  setStatus(`找到 ${lastResults.length} 个结果，点任意一个上架。`);
-  $("results").innerHTML=lastResults.map((r,i)=>{
-    const onShelf=items.some(x=>x.type===r.type&&x.title.toLowerCase()===r.title.toLowerCase()&&(!r.year||!x.year||x.year===r.year));
-    return `<button class="result" onclick="pickResult(${i})">
-      <div class="poster">${typoHTML(r)}${r.poster_url?`<img alt="" loading="lazy" src="${esc(r.poster_url)}" referrerpolicy="no-referrer" style="position:absolute;inset:0" onerror="this.remove()">`:""}
-      ${onShelf?'<div class="on-shelf">已在架上</div>':""}</div>
-      <div class="p-title">${esc(r.title)}</div>
-      <div class="p-meta">${TYPE_LABEL[r.type]}${r.year?" · "+r.year:""}${r.creator?" · "+esc(r.creator):""}</div>
-      <div class="src">${esc(r.source_name)}</div>
-    </button>`;
-  }).join("");
-}
-window.pickResult=i=>{
-  const r=lastResults[i];if(!r)return;
-  fillManualForm(r);
-  switchTab("manual");
-  setStatus("已填好资料，确认状态后点「上架」。海报会尽量缓存进你的仓库。");
-  $("tab-manual").scrollIntoView({behavior:"smooth",block:"center"});
-};
-
-/* ---------- 链接解析（豆瓣等） ---------- */
-async function fetchPageHTML(url){
+async function fetchViaProxies(url,ms){
   const tries=[
     "https://api.allorigins.win/raw?url="+encodeURIComponent(url),
     "https://api.codetabs.com/v1/proxy/?quest="+encodeURIComponent(url),
@@ -673,56 +546,113 @@ async function fetchPageHTML(url){
   let lastErr=null;
   for(const u of tries){
     try{
-      const r=await fetchT(u,12000);
+      const r=await fetchT(u,ms||12000);
       if(!r.ok)throw new Error("HTTP "+r.status);
-      const html=await r.text();
-      if(html&&html.length>200)return html;
-      throw new Error("页面为空");
+      const text=await r.text();
+      if(text&&text.length>100)return text;
+      throw new Error("返回为空");
     }catch(e){lastErr=e;}
   }
-  throw lastErr||new Error("抓取失败");
+  throw lastErr||new Error("代理抓取失败");
 }
-async function parseLink(url){
-  const html=await fetchPageHTML(url);
-  const doc=new DOMParser().parseFromString(html,"text/html");
-  const meta=sel=>(doc.querySelector(sel)?.content||"").replace(/\s+/g," ").trim();
-  let title=meta('meta[property="og:title"]')||meta('meta[name="twitter:title"]')||(doc.title||"").trim();
-  title=title.replace(/\s*[-–|]\s*豆瓣.*$/,"").replace(/\(豆瓣\)\s*$/,"").trim();
-  let poster=meta('meta[property="og:image"]')||meta('meta[name="twitter:image"]');
-  if(poster){try{poster=new URL(poster,url).href;}catch(e){}}
-  const desc=meta('meta[property="og:description"]')||meta('meta[name="description"]');
-  // 豆瓣 #info 里有作者/导演/上映日期等
-  const info=(doc.querySelector("#info")?.textContent||"").replace(/\s+/g," ");
-  const grab=re=>{const m=info.match(re);return m?m[1].trim():"";};
-  const creator=grab(/作者[:：]\s*([^/]+?)(?=\s*(?:出版社|出品方|译者|出版年|$))/)
-    ||grab(/导演[:：]\s*([^/]+?)(?=\s*(?:编剧|主演|类型|$))/);
-  const yearM=info.match(/(?:上映日期|首播|出版年)[:：]?\s*((?:19|20)\d{2})/)||desc.match(/(19|20)\d{2}/);
-  let type="movie";
-  if(/book\.douban\.com/.test(url))type="book";
-  else if(/movie\.douban\.com/.test(url))type=/电视剧|剧集|季数|集数/.test(info)?"tv":"movie";
-  else if(/\/book\//.test(url))type="book";
-  return{type,title,original_title:"",creator:creator.slice(0,60),
-    year:yearM?Number(yearM[1]||yearM[0]):null,
-    poster_url:poster,summary:desc.slice(0,400),genres:[],
-    source_url:url,source_name:/douban\.com/.test(url)?"豆瓣":new URL(url).hostname};
+function names(list){return (list||[]).map(x=>typeof x==="string"?x:(x&&x.name)||"").filter(Boolean);}
+function doubanToItem(d,kind,url){
+  const rating=d.rating&&d.rating.value?Number(d.rating.value):null;
+  const poster=upgradeDoubanPoster((d.pic&&d.pic.large)||d.cover_url||"");
+  const base={
+    title:d.title||"",original_title:d.original_title||(d.aka&&d.aka[0])||"",
+    poster_url:poster,summary:(d.intro||"").slice(0,600),
+    genres:d.genres||[],source_url:url,source_name:"豆瓣",
+    douban_rating:rating,douban_id:String(d.id||""),cast:[]
+  };
+  if(kind==="book"){
+    return{...base,type:"book",
+      creator:names(d.author).join("、"),
+      year:d.pubdate&&d.pubdate[0]?Number(String(d.pubdate[0]).slice(0,4))||null:null,
+      original_title:d.subtitle&&d.subtitle[0]?d.subtitle[0]:base.original_title};
+  }
+  if(kind==="music"){
+    return{...base,type:"music",
+      creator:names(d.singer).join("、"),
+      year:d.pubdate&&d.pubdate[0]?Number(String(d.pubdate[0]).slice(0,4))||null:null,
+      genres:(d.genres&&d.genres.length?d.genres:["音乐"])};
+  }
+  return{...base,type:d.is_tv?"tv":"movie",
+    creator:names(d.directors).join("、"),
+    cast:names(d.actors).slice(0,6),
+    year:d.year?Number(d.year)||null:null};
 }
-$("linkBtn").onclick=async()=>{
-  const url=$("linkInput").value.trim();
-  if(!/^https?:\/\//.test(url)){setStatus("粘贴一个完整的链接（https:// 开头）。",true);return;}
-  $("linkBtn").disabled=true;setStatus("正在抓取标题和海报…");
+async function parseDoubanLink(url){
+  const ref=parseDoubanURL(url);
+  if(!ref)throw new Error("这不是豆瓣条目链接。支持 movie / book / music.douban.com/subject/数字 这种链接。");
+  const canonical=`https://${ref.kind}.douban.com/subject/${ref.id}/`;
+  const api=`https://m.douban.com/rexxar/api/v2/${ref.kind}/${ref.id}`;
+  let lastErr=null;
+  // 1) JSONP 直连 rexxar
   try{
-    const r=await parseLink(url);
-    if(!r.title)throw new Error("没抓到标题");
+    const d=await jsonp(api,12000);
+    if(d&&d.title)return doubanToItem(d,ref.kind,canonical);
+    throw new Error("豆瓣返回数据不完整");
+  }catch(e){lastErr=e;}
+  // 2) 代理抓 rexxar JSON
+  try{
+    const text=await fetchViaProxies(api,12000);
+    const d=JSON.parse(text);
+    if(d&&d.title)return doubanToItem(d,ref.kind,canonical);
+    throw new Error("豆瓣返回数据不完整");
+  }catch(e){lastErr=e;}
+  // 3) 代理抓移动版页面 og 标签
+  try{
+    const html=await fetchViaProxies(`https://m.douban.com/${ref.kind}/subject/${ref.id}/`,12000);
+    const doc=new DOMParser().parseFromString(html,"text/html");
+    const meta=sel=>(doc.querySelector(sel)?.content||"").replace(/\s+/g," ").trim();
+    let title=meta('meta[property="og:title"]').replace(/\s*-\s*(电影|图书|唱片|电视剧)\s*$/,"").trim();
+    if(!title)throw new Error("没抓到标题");
+    const desc=meta('meta[property="og:description"]');
+    const ratingM=desc.match(/豆瓣评分[:：]\s*([\d.]+)/);
+    const summary=desc.replace(/^.*?豆瓣评分[:：]\s*[\d.]+\s*简介[:：]\s*/,"").slice(0,600);
+    const bodyText=(doc.body?.textContent||"").replace(/\s+/g," ");
+    const yearM=bodyText.match(/（((?:19|20)\d{2})）/)||bodyText.match(/\b((?:19|20)\d{2})(?:-\d{1,2})?(?:-\d{1,2})?(?:上映|出版)/);
+    return{type:ref.kind==="book"?"book":ref.kind==="music"?"music":"movie",title,original_title:"",
+      creator:"",cast:[],year:yearM?Number(yearM[1]):null,
+      poster_url:upgradeDoubanPoster(meta('meta[property="og:image"]')),
+      summary,genres:[],source_url:canonical,source_name:"豆瓣",
+      douban_rating:ratingM?Number(ratingM[1]):null,douban_id:ref.id};
+  }catch(e){lastErr=e;}
+  throw new Error("豆瓣解析失败（"+(lastErr?lastErr.message:"未知错误")+"）。可以稍后重试，或切到「手动添加」自己填标题和海报。");
+}
+let parsingLink=false;
+async function runParseLink(url){
+  url=(url||"").trim();
+  if(parsingLink)return;
+  if(!url){setStatus("先粘贴一个豆瓣条目链接。",true);return;}
+  if(!parseDoubanURL(url)){
+    setStatus("这不是豆瓣条目链接。支持 movie / book / music.douban.com/subject/数字 这种链接；其他情况请用「手动添加」。",true);
+    return;
+  }
+  parsingLink=true;
+  $("linkBtn").disabled=true;
+  setStatus("正在解析豆瓣条目…");
+  try{
+    const r=await parseDoubanLink(url);
     fillManualForm(r);
     switchTab("manual");
-    setStatus(r.poster_url?"抓到了标题和海报，确认后点「上架」。":"抓到了标题但没海报，可以手动上传一张。");
+    const bits=[`《${r.title}》`];
+    if(r.douban_rating)bits.push("豆瓣 "+r.douban_rating.toFixed(1));
+    if(r.poster_url)bits.push("海报已抓到");
+    setStatus("解析好了："+bits.join(" · ")+"。确认状态后点「上架」。");
+    $("tab-manual").scrollIntoView({behavior:"smooth",block:"center"});
   }catch(e){
-    fillManualForm({type:"movie",title:"",creator:"",year:null,poster_url:"",summary:"",source_url:url,source_name:""});
-    switchTab("manual");
-    setStatus("这个链接没抓成功（站点可能拦截）。已把链接填好，手动补标题和海报即可。",true);
+    setStatus(e.message,true);
   }
+  parsingLink=false;
   $("linkBtn").disabled=false;
-};
+}
+$("linkBtn").onclick=()=>runParseLink($("linkInput").value);
+$("linkInput").addEventListener("keydown",e=>{if(e.key==="Enter")runParseLink($("linkInput").value);});
+$("linkInput").addEventListener("paste",()=>{
+  setTimeout(()=>{if(parseDoubanURL($("linkInput").value))runParseLink($("linkInput").value);},30);
+});
 
 /* ---------- 手动表单与上架 ---------- */
 let manualStatus="want",manualPosterBlob=null,manualExtra={};
@@ -740,7 +670,7 @@ function renderManualPoster(){
       :url?`<img alt="" src="${esc(url)}" referrerpolicy="no-referrer" style="position:absolute;inset:0" onerror="this.remove()">`:"");
 }
 function fillManualForm(r){
-  manualExtra={original_title:r.original_title||"",summary:r.summary||"",genres:r.genres||[],source_name:r.source_name||""};
+  manualExtra={original_title:r.original_title||"",summary:r.summary||"",genres:r.genres||[],source_name:r.source_name||"",cast:r.cast||[],douban_rating:r.douban_rating||null,douban_id:r.douban_id||""};
   $("mTitle").value=r.title||"";
   $("mType").value=r.type||"movie";
   $("mYear").value=r.year||"";
@@ -750,6 +680,13 @@ function fillManualForm(r){
   $("mSummary").value=r.summary||"";
   manualPosterBlob=null;
   manualStatus="want";
+  const pv=$("parsePreview");
+  const pvBits=[];
+  if(manualExtra.douban_rating)pvBits.push("豆瓣评分 "+Number(manualExtra.douban_rating).toFixed(1));
+  if(manualExtra.cast&&manualExtra.cast.length)pvBits.push("主演 "+manualExtra.cast.join("、"));
+  if(manualExtra.genres&&manualExtra.genres.length)pvBits.push(manualExtra.genres.join(" / "));
+  pv.textContent=pvBits.join("　·　");
+  pv.classList.toggle("hidden",!pvBits.length);
   renderManualStatusSeg();renderManualPoster();
 }
 ["mTitle","mCreator","mYear","mPosterUrl"].forEach(id=>$(id).addEventListener("input",renderManualPoster));
@@ -774,6 +711,17 @@ window.addEventListener("drop",e=>{
   if(f){manualPosterBlob=f;switchTab("manual");renderManualPoster();setStatus("海报已拖进来，上架时存进你的仓库。");}
 });
 document.addEventListener("paste",e=>{
+  const text=(e.clipboardData?.getData("text")||"").trim();
+  const tag=(e.target&&e.target.tagName)||"";
+  if(text&&parseDoubanURL(text)&&tag!=="TEXTAREA"&&e.target.id!=="mPosterUrl"&&e.target.id!=="mSourceUrl"&&e.target.id!=="filterQuery"){
+    if(e.target.id!=="linkInput"){
+      e.preventDefault();
+      $("linkInput").value=text;
+      switchTab("link");
+      runParseLink(text);
+      return;
+    }
+  }
   const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith("image/"));
   if(!f)return;
   if($("tab-manual").classList.contains("hidden"))return;
@@ -797,6 +745,7 @@ $("manualAddBtn").onclick=async()=>{
     poster_url:$("mPosterUrl").value.trim(),poster_file:"",
     source_url:$("mSourceUrl").value.trim(),source_name:manualExtra.source_name||"",
     summary:$("mSummary").value.trim(),genres:manualExtra.genres||[],
+    cast:manualExtra.cast||[],douban_rating:manualExtra.douban_rating||null,douban_id:manualExtra.douban_id||"",
     status:manualStatus,rating:0,review:"",
     season:1,episode:0,
     created_at:new Date().toISOString(),updated_at:new Date().toISOString(),
@@ -863,7 +812,7 @@ function render(){
   const list=filteredItems();
   $("count").textContent="· "+items.length+" 条";
   if(!items.length){
-    $("wall").innerHTML=`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方搜索一部电影、一本书或一部剧，点它上架。</div>`;
+    $("wall").innerHTML=`<div class="empty" style="grid-column:1/-1"><span class="big">架</span>架子还空着。<br>在上方粘贴豆瓣链接，解析后上架。</div>`;
     return;
   }
   if(!list.length){
@@ -899,16 +848,9 @@ $("statusChips").addEventListener("click",e=>{
 });
 $("filterQuery").addEventListener("input",render);
 $("sortSel").addEventListener("change",render);
-$("searchTypeChips").addEventListener("click",e=>{
-  const b=e.target.closest("[data-stype]");if(!b)return;
-  searchType=b.dataset.stype;
-  $("searchTypeChips").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
-});
-$("searchBtn").onclick=runSearch;
-$("searchQuery").addEventListener("keydown",e=>{if(e.key==="Enter")runSearch();});
 function switchTab(tab){
   $("addTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
-  for(const t of["search","link","manual"])$("tab-"+t).classList.toggle("hidden",t!==tab);
+  for(const t of["link","manual"])$("tab-"+t).classList.toggle("hidden",t!==tab);
 }
 $("addTabs").addEventListener("click",e=>{
   const b=e.target.closest("[data-tab]");if(b)switchTab(b.dataset.tab);
@@ -933,7 +875,7 @@ function renderDetail(isRandom){
         <h3>${esc(x.title)}</h3>
         ${x.original_title?`<div class="orig">${esc(x.original_title)}</div>`:""}
         <div class="meta-line">${TYPE_LABEL[x.type]}${x.year?" · "+x.year:""}${x.creator?"<br>"+esc(x.creator):""}
-        ${x.genres&&x.genres.length?"<br>"+esc(x.genres.join(" / ")):""}</div>
+        ${x.genres&&x.genres.length?"<br>"+esc(x.genres.join(" / ")):""}${x.douban_rating?"<br>豆瓣评分 "+Number(x.douban_rating).toFixed(1):""}${x.cast&&x.cast.length?"<br>主演 "+esc(x.cast.join("、")):""}</div>
         ${x.summary?`<div class="summary">${esc(x.summary)}</div>`:""}
         ${x.source_url?`<div style="margin-top:10px"><a href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.source_name||"来源")} ↗</a></div>`:""}
       </div>
@@ -1080,7 +1022,7 @@ $("exportMdBtn").onclick=()=>{
     if(!list.length)continue;
     md+=`\n## ${label}（${list.length}）\n`;
     for(const x of list){
-      md+=`\n- 《${x.title}》${x.year?"（"+x.year+"）":""}${x.creator?" · "+x.creator:""}${x.rating?" · "+"★".repeat(x.rating):""}`;
+      md+=`\n- 《${x.title}》${x.year?"（"+x.year+"）":""}${x.creator?" · "+x.creator:""}${x.rating?" · "+"★".repeat(x.rating):""}${x.douban_rating?" · 豆瓣 "+Number(x.douban_rating).toFixed(1):""}`;
       if(x.review)md+=`\n  > ${x.review}`;
       if(x.source_url)md+=`\n  [${x.source_name||"来源"}](${x.source_url})`;
     }
